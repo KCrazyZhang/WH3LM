@@ -2,6 +2,7 @@ from pathlib import Path
 import datetime
 import os
 import sys
+import updater
 import traceback
 from web_backend import API,VERSION
 
@@ -30,10 +31,12 @@ def _record(exc):
 # the window, settings, and other internal backend objects to JavaScript.
 class DesktopBridge:
     def __init__(self, api):
-        for name in ('bootstrap','save_settings','load','poll','invalidate_scan','scan','detail','thumbnail','add','choose','remove','file_action','open_url','browse','extra_pack','preview','generate','manual_action','diagnostics','report_folder','role','inventory','approve','clear_approvals','export_scan'):
+        for name in ('bootstrap','save_settings','load','poll','invalidate_scan','scan','detail','thumbnail','add','choose','remove','file_action','open_url','browse','extra_pack','preview','generate','manual_action','diagnostics','report_folder','role','inventory','approve','clear_approvals','export_scan','update_status','update_check','update_configure','update_ignore','update_download','update_install','update_ready'):
             setattr(self,name,getattr(api,name))
 
 def main():
+    if len(sys.argv)==3 and sys.argv[1]=='--wh3lm-update-helper':
+        return updater.helper_main(sys.argv[2])
     import webview
     api=API();page=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))/'frontend'/'index.html'
     api.window=webview.create_window('WH3LM · 汉化MOD管理器 V'+VERSION,str(page),js_api=DesktopBridge(api),width=1500,height=900,min_size=(1080,680))
@@ -41,7 +44,9 @@ def main():
     webview.start(gui='edgechromium' if sys.platform=='win32' else None,http_server=True,debug=False)
 
 if __name__=='__main__':
-    try: main()
+    try: code=main()
     except BaseException as exc:
         _record(exc)
         raise
+    # Propagate the updater helper's status (0 = ok, 1 = failed, 2 = invalid args).
+    sys.exit(code or 0)

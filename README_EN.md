@@ -1,6 +1,6 @@
 # WH3LM — Warhammer III Localization Manager
 
-**Current version: V0.6.2 (Public Beta / Pre-release)**
+**Current version: V0.6.3 (Public Beta / Pre-release)**
 
 [简体中文说明](README.md) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
@@ -30,6 +30,19 @@ It scans the mods and Chinese localization patches already present on your PC, e
 - DEBUG mode: generate into a scratch directory outside the game folder and inspect the report first.
 - Safety boundary: untrusted workshop HTML/JS cannot reach local file APIs.
 
+## In-app update (V0.6.3+)
+
+**Settings → Version update** checks this repository's GitHub Releases, compares semantic versions
+(never downgrades), and lets you pick the stable/beta channel or ignore a version.
+It downloads `WH3LM_V<version>_Windows_x64.exe` from the matching Release only, verifies it against
+that Release's `SHA256SUMS.txt` (plus the GitHub asset digest when available), then — after your confirmation —
+exits, replaces the single-file EXE, and relaunches it. The previous EXE is kept as
+`WH3LM.exe.<token>.bak` for manual rollback.
+
+Caveats: V0.6.2 has no updater, so the first upgrade to V0.6.3 must be manual; source and `--onedir`
+builds cannot be updated in place; packages are unsigned, so SHA256 only proves consistency with the
+same Release, not authenticity against a compromised release account.
+
 ## Requirements
 
 - Windows 10 or Windows 11, **x64**
@@ -40,7 +53,7 @@ It scans the mods and Chinese localization patches already present on your PC, e
 ## Installation
 
 1. Open the **Releases** page of this repository.
-2. Download `WH3LM_V0.6.2_Windows_x64.zip` and verify it against `SHA256SUMS.txt`.
+2. Download `WH3LM_V0.6.3_Windows_x64.zip` and verify it against `SHA256SUMS.txt`.
 3. Extract it anywhere (Chinese paths and Chinese user names are supported; do not run it from inside the archive).
 4. Run `WH3LM.exe`.
 5. Open **Settings**, pick the playset source (Wyccc / WHMM / Official) and confirm the config path, the **game directory** (containing `Warhammer3.exe`) and the **workshop / mods directory**.
@@ -73,9 +86,11 @@ It creates `.buildvenv`, installs `requirements-build.txt`, and builds with PyIn
 
 ## Verification status
 
-- ✅ 91 Python unit/integration tests pass (Python 3.12.10, Windows x64).
+- ✅ 101 Python unit/integration tests pass (Python 3.12.10, Windows x64).
 - ✅ PACK generation and read-back, cross-source KEY merging, shared KEYs, uncovered-KEY export.
-- ✅ PyInstaller build succeeds and the app launches (three-column UI and settings dialog render).
+- ✅ PyInstaller single-file build succeeds and the app launches (three-column UI and settings dialog render).
+- ✅ Updater: version check, download and SHA256 verification against the real GitHub release; EXE replacement, restart handshake, hash-mismatch rejection and startup-failure rollback tested in an isolated directory (see TEST_REPORT.md).
+- ⚠️ Updater not tested under offline, disk-full, permission-denied or antivirus-blocked conditions (**pending field verification**).
 - ⚠️ Not verified inside the actual game (**needs in-game verification**).
 - ⚠️ Not verified against every real Wyccc / WHMM / official playset; formats are covered by fixtures (**needs field verification**).
 - ⚠️ Large workshop libraries (thousands of mods) have not been timed (**needs field verification**).
@@ -89,6 +104,7 @@ See [TEST_REPORT.md](TEST_REPORT.md). Anything not actually verified is explicit
 - The official manager's unsaved current list and the legacy launcher database are not supported.
 - The report window is structured text; the old Tk report tables are not fully reproduced.
 - Non-LOC resource review is only available in DEBUG mode.
+- In-app update only works on the single-file EXE; update packages are unsigned, and SHA256 is not a signature.
 - The EXE is unsigned and may trigger SmartScreen. Verify with the source and `SHA256SUMS.txt`; do **not** disable system protection to run it.
 
 ## Issues

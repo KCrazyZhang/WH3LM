@@ -1,6 +1,6 @@
 """WH3LM WebView bridge. All paths for MOD actions resolve from scan IDs, not HTML."""
 import json, threading, webbrowser, os
-import image_cache, playset_sources
+import image_cache, playset_sources, updater
 from functools import wraps
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -8,7 +8,7 @@ import engine, generator, collection, deployment, manual, resources, report_deta
 from cache import Preferences, data_dir, ScanCache
 from main import default_data
 
-VERSION='0.6.2'
+VERSION='0.6.3'
 
 def endpoint(fn):
     @wraps(fn)
@@ -22,6 +22,7 @@ class API:
     def __init__(self):
         self.lock=threading.RLock(); self.config=ui_helpers.load_settings(); self.config.setdefault('folder',default_data()); self.config.setdefault('game',''); self.config.setdefault('workshop',''); self.config.setdefault('rpfm',''); self.config.setdefault('remote_images',True); self.config.setdefault('usecache',True); self.config.setdefault('allmods',True); self.config.setdefault('debug',False); self.config.setdefault('tagged_extra',False); self.config.setdefault('review_nonloc',False)
         self.config.setdefault('playset_source','wyccc');self.config.setdefault('whmm_path',playset_sources.default_whmm());self.config.setdefault('official_path',playset_sources.default_official());self.state=None;self.report=None;self.prefs=Preferences();self.window=None;self.busy=False;self.status='就绪';self.progress=[0,0];self.preview_sig=None;self.preview_result=None;self.approvals=[];self.last=None;self.extra=[];self.job=0
+        self.updates=updater.UpdateService(VERSION)
     def _idle(self):
         if self.busy:raise ValueError('正在处理，请稍后操作。')
     def _ready(self):
@@ -42,6 +43,27 @@ class API:
         return dict(mods=rows,collection=collection.configuration(self.report,sel),playset=p)
     @endpoint
     def bootstrap(self):return dict(config=self.config,version=VERSION)
+    @endpoint
+    def update_status(self):return self.updates.snapshot()
+    @endpoint
+    def update_check(self,manual=True):return self.updates.check(bool(manual))
+    @endpoint
+    def update_configure(self,auto,beta):return self.updates.configure(auto,beta)
+    @endpoint
+    def update_ignore(self):return self.updates.ignore()
+    @endpoint
+    def update_download(self):return self.updates.download()
+    @endpoint
+    def update_ready(self):
+        updater.mark_ready(VERSION);return True
+    @endpoint
+    def update_install(self):
+        self._idle()
+        if not self.window or not updater.onefile():raise ValueError('仅单文件 Windows EXE 支持安装')
+        if self.updates.snapshot()['state']!='ready':raise ValueError('请先完成下载和校验')
+        if not self.window.create_confirmation_dialog('WH3LM 更新','确认退出应用、备份旧 EXE 并安装已校验的新版本？'):return False
+        self.updates.install();self.busy=True
+        threading.Thread(target=self.window.destroy,daemon=True).start();return True
     @endpoint
     def save_settings(self,config):
         self._idle();old=dict(self.config)

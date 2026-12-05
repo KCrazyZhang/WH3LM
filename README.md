@@ -1,6 +1,6 @@
 # WH3LM — 汉化MOD管理器
 
-**Warhammer III Localization Manager** · 当前版本 **V0.6.2 (Public Beta / Pre-release)**
+**Warhammer III Localization Manager** · 当前版本 **V0.6.3 (Public Beta / Pre-release)**
 
 [English README](README_EN.md) · [更新日志](CHANGELOG.md) · [测试报告](TEST_REPORT.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
 
@@ -34,6 +34,7 @@ WH3LM 是一款专为《全面战争：战锤 III》（Total War: WARHAMMER III�
 | MOD 展示 | 本地缩略图、大封面、创意工坊 BBCode 简介富文本渲染 |
 | 交互 | 双向拖拽、批量添加 / 移除、右键菜单、分页 |
 | DEBUG 调试模式 | 先在游戏目录之外的空目录生成 PACK 并检查报告，再写入游戏 |
+| 应用内更新（V0.6.3+） | 从 GitHub Release 检测新版本、下载单文件 EXE、`SHA256` 校验、确认后替换并重启，失败自动回滚 |
 | 安全边界 | 创意工坊简介按纯文本 / 受限富文本渲染，不可信 HTML 无法调用本地文件接口 |
 
 ## 系统要求
@@ -46,7 +47,7 @@ WH3LM 是一款专为《全面战争：战锤 III》（Total War: WARHAMMER III�
 ## 安装与使用
 
 1. 前往本仓库的 **Releases** 页面。
-2. 下载 `WH3LM_V0.6.2_Windows_x64.zip`（便携版），并核对 `SHA256SUMS.txt`。
+2. 下载 `WH3LM_V0.6.3_Windows_x64.zip`（便携版），并核对 `SHA256SUMS.txt`。
 3. 解压到任意目录（**支持中文路径和中文用户名**，但请勿直接在压缩包内运行）。
 4. 双击 `WH3LM.exe`。
 5. 打开「设置」，选择播放集来源（Wyccc / WHMM / 官方），并核对：
@@ -60,6 +61,25 @@ WH3LM 是一款专为《全面战争：战锤 III》（Total War: WARHAMMER III�
 
 > ⚠️ 生成报告会列出“可考虑停用”的原汉化补丁。请**人工审核**后再决定是否停用，不要盲目批量禁用。
 > 建议先在 DEBUG 模式下生成到临时目录验证一次，确认无误后再写入游戏 DATA。
+
+### 应用内更新（V0.6.3 起）
+
+打开「设置 → 版本更新」可以：
+
+- **检查更新**：读取本仓库的 GitHub Releases，按语义化版本比较，不会降级。
+- **渠道**：默认接收 Beta 预发布版本；可关闭以只收正式版。
+- **启动时检查**：24 小时最多一次，可关闭；「忽略此版本」会跳过当前提示的版本。
+- **下载**：只从本仓库 Release 的固定地址下载 `WH3LM_V<版本>_Windows_x64.exe`，
+  并校验同一 Release 中 `SHA256SUMS.txt` 的哈希（若 GitHub API 提供 digest 也会一并比对）。
+- **安装**：仅在**单文件 EXE** 上可用。确认后程序退出，由临时副本完成替换并重启新版本；
+  旧 EXE 会保留为 `WH3LM.exe.<token>.bak`，方便手动回滚。
+
+注意：
+
+- **V0.6.2 没有更新器**，第一次升级到 V0.6.3 必须手动下载（之后才能应用内更新）。
+- 源码运行、目录版（`--onedir`）不支持原位替换，请从 Releases 手动升级。
+- 更新包**没有数字签名**，SHA256 只能证明“文件与同一 Release 的清单一致”，
+  不能抵抗发布账号本身被攻破；请以本仓库 Release 页面为唯一来源。
 
 ### 从源码运行（开发者）
 
@@ -75,19 +95,35 @@ Start_WH3LM.bat                :: 启动桌面版
 ### 自行构建 EXE
 
 ```bat
-Build_Windows_EXE.bat
+Build_Windows_EXE.bat            :: 默认单文件 -> dist\WH3LM.exe
+Build_Windows_EXE.bat onedir     :: 目录模式 -> dist\WH3LM\（必须整目录分发）
 ```
 
-脚本会创建 `.buildvenv`、安装 `requirements-build.txt` 中的依赖，并用 PyInstaller 生成 `dist\WH3LM\`。**请保留整个目录**，不要只把 EXE 单独拷出来发布。
+脚本会创建 `.buildvenv`、安装 `requirements-build.txt` 中的依赖并用 PyInstaller 构建。
+只有**单文件**产物支持应用内自动更新。
+
+### 发布新版本（维护者）
+
+```bat
+Publish_GitHub_Release.bat
+```
+
+脚本会检查：位于干净 `main`、`origin` 是正式仓库、`web_backend.VERSION` 与 `CHANGELOG.md`
+标题一致、Tag 未被占用、本地包含远程 `main`，然后跑完整测试，要求手动输入版本号确认，
+最后用 `git push --atomic` 同时推送提交与 `vX.Y.Z` 标签；**不会强推，也不会覆盖已存在的标签**。
+推送后由 GitHub Actions 构建并发布 Release。
 
 ## 已验证 / 待验证
 
-- ✅ 91 项 Python 单元与集成测试通过（Python 3.12.10 / Windows x64）。
+- ✅ 101 项 Python 单元与集成测试通过（Python 3.12.10 / Windows x64）。
 - ✅ 临时 PACK 的生成与回读验证、跨来源 KEY 合并、共享 KEY、缺失词条导出。
-- ✅ PyInstaller EXE 在本机构建成功并启动，三栏界面与设置窗口可正常显示。
+- ✅ PyInstaller 单文件 EXE 在本机构建成功并启动，三栏界面与设置窗口可正常显示。
+- ✅ 更新器：从真实 GitHub Release 完成检测、下载与 `SHA256` 校验；单文件 EXE 的替换、重启确认、
+  哈希不符拒绝替换、新版本启动失败自动回滚均在隔离目录实测（详见 [TEST_REPORT.md](TEST_REPORT.md)）。
 - ⚠️ 未在真实游戏内验证生成 PACK 的实际汉化效果（**待实机验证**）。
 - ⚠️ 未在每位用户的 Wyccc / WHMM / 官方播放集上逐一实机验证，格式解析由测试夹具覆盖（**待实机验证**）。
 - ⚠️ 未验证大规模工坊库（数千 MOD）下的扫描耗时（**待实机验证**）。
+- ⚠️ 更新器未在断网、磁盘写满、权限不足、杀毒软件拦截等极端条件下实测（**待实机验证**）。
 
 详细结果见 [TEST_REPORT.md](TEST_REPORT.md)。**无法实机验证的项目一律标注为“待实机验证”，不虚构测试结论。**
 
@@ -98,6 +134,7 @@ Build_Windows_EXE.bat
 - 官方 MOD 管理器的**未保存当前列表**和旧启动器内部数据库暂不支持。
 - 报告窗口目前以结构化文本展示，旧 Tk 版的报告分页表格未完全复刻。
 - 非 LOC 资源的审核仅在 DEBUG 模式下开放。
+- 应用内更新只支持**单文件 EXE**；更新包无数字签名，`SHA256` 不等于签名验证。
 - 未签名的 EXE 可能触发 Windows SmartScreen 提示；请用源码和 `SHA256SUMS.txt` 自行校验，**不建议为了运行而关闭系统安全防护**。
 
 ## 常见问题
@@ -109,7 +146,12 @@ A：不会写入存档。但 PACK 会写入游戏 `data` 目录，建议先备�
 A：说明本地已有的汉化补丁里没有能匹配到该 MOD 文本 KEY 的条目。请确认汉化补丁已下载到创意工坊目录并重新扫描。
 
 **Q：需要联网吗？**
-A：扫描与生成完全在本地进行。仅在渲染创意工坊简介中的网络图片时会由 WebView2 发起请求，可在设置中关闭。
+A：扫描与生成完全在本地进行。联网只发生在两处：渲染创意工坊简介中的网络图片（可关闭），
+以及「版本更新」检查/下载（可关闭启动时自动检查）。除此之外不会向任何服务器上传你的数据。
+
+**Q：应用内更新失败 / 新版本打不开怎么办？**
+A：旧 EXE 会保留在原目录，文件名为 `WH3LM.exe.<token>.bak`。退出程序后把 `.bak` 改回 `WH3LM.exe`
+即可恢复；也可以重新从 Releases 下载完整便携包覆盖。
 
 **Q：能自动帮我停用旧的汉化补丁吗？**
 A：不能，也不打算这么做。生成报告只给出建议清单，实际是否停用由你决定。
