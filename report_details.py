@@ -28,7 +28,9 @@ def diagnostic_rows(result, kind, target=None):
 
 
 def latest_manifest(parent):
-    for p in sorted(Path(parent).glob('WH3LM_export_*/WH3LM_Manifest.json'),reverse=True):
+    # Resolve once so the returned folder matches generator.export_bundle(),
+    # which also resolves its parent (8.3 short paths otherwise differ on Windows).
+    for p in sorted(Path(parent).resolve().glob('WH3LM_export_*/WH3LM_Manifest.json'),reverse=True):
         try:
             r=json.loads(p.read_text(encoding='utf-8-sig'))
             if isinstance(r,dict) and isinstance(r.get('skipped'),list) and isinstance(r.get('missing_or_partial'),list):return p.parent,r

@@ -36,7 +36,8 @@
   打包便携版与源码包、生成 `SHA256SUMS.txt`、上传 Artifacts，Tag 构建时自动创建 Pre-release。
 - 新增 Issue 模板：Bug Report / Feature Request / MOD Compatibility Issue。
 - 依赖版本固定到已验证的次版本（`requirements.txt`），构建依赖单独放在 `requirements-build.txt`。
-- 修复测试代码在 Windows 上的两处可移植性问题（详见 TEST_REPORT.md），不涉及产品逻辑。
+- 修复测试代码在 Windows 上的可移植性问题（SQLite 夹具句柄未关闭、读写未指定 UTF-8），
+  以及 `latest_manifest()` 在 8.3 短路径下的路径比较问题（仅影响报告目录显示）。详见 TEST_REPORT.md。
 
 ### 未包含
 

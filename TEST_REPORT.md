@@ -28,17 +28,23 @@ python -m unittest discover -p "test_*.py" -v
 
 所有测试均使用**临时目录 + 合成 PACK + 合成播放集**，不读取用户真实游戏数据、播放集或缓存。
 
-### 发布前对测试代码的两处修复
+### 发布前修复的 3 处问题
 
-自动测试在 Windows 上首次运行时有 13 项失败/错误，原因是**测试代码本身**在 Windows 上的可移植性问题，与产品逻辑无关：
+自动测试在 Windows 上首次运行时有 13 项失败/错误，另外在 GitHub Actions 的
+`windows-latest` 上还暴露出 1 项路径比较问题。均为**路径与文件句柄**层面的可移植性问题，
+与汉化匹配规则、生成逻辑、界面和数据格式无关：
 
 1. `test_web_backend.py` — 使用 `with sqlite3.connect(...)` 创建夹具数据库。该写法只提交事务、**不关闭连接**，
    在 Windows 上文件句柄仍被占用，导致 `TemporaryDirectory` 清理时抛出 `WinError 32`，连带 12 项继承测试报错。
    改为显式 `commit()` + `close()`。
 2. `test_explicit_collection.py`、`test_v032.py` — `Path.read_text()` / `write_text()` 未指定编码，
    在中文 Windows 上使用 GBK，与产品写入的 UTF-8 不一致，导致乱码与 `UnicodeDecodeError`。改为显式 `encoding='utf-8'`。
+3. `report_details.py` — `latest_manifest()` 直接用调用方传入的父目录字符串做 glob，
+   而 `generator.export_bundle()` 会对父目录调用 `Path.resolve()`。当临时目录中含 8.3 短名
+   （如 CI 上的 `C:\Users\RUNNER~1\...`）时，两者返回的同一目录会变成不同字符串。
+   已在 `latest_manifest()` 中统一 `resolve()`。**仅影响报告目录的路径显示，不影响生成内容。**
 
-修复仅涉及测试文件，**未修改**产品代码中的匹配规则、生成逻辑、界面或数据格式。
+前两项只涉及测试文件；第 3 项属于只读展示层的路径归一化，未改变生成、匹配或数据结构。
 
 ## 2. Windows 可执行文件构建
 
