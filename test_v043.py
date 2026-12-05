@@ -29,5 +29,5 @@ class ReportDetailsTests(unittest.TestCase):
     def test_latest_manifest_skips_corruption(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp);a=p/'WH3LM_export_1';a.mkdir();(a/'WH3LM_Manifest.json').write_text(json.dumps({'skipped':[],'missing_or_partial':[]}));b=p/'WH3LM_export_2';b.mkdir();(b/'WH3LM_Manifest.json').write_text('bad')
-            self.assertEqual(d.latest_manifest(p)[0],a)
+            self.assertEqual(d.latest_manifest(p)[0],a.resolve())
 if __name__=='__main__':unittest.main()

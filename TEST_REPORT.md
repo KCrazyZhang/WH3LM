@@ -42,7 +42,8 @@ python -m unittest discover -p "test_*.py" -v
 3. `report_details.py` — `latest_manifest()` 直接用调用方传入的父目录字符串做 glob，
    而 `generator.export_bundle()` 会对父目录调用 `Path.resolve()`。当临时目录中含 8.3 短名
    （如 CI 上的 `C:\Users\RUNNER~1\...`）时，两者返回的同一目录会变成不同字符串。
-   已在 `latest_manifest()` 中统一 `resolve()`。**仅影响报告目录的路径显示，不影响生成内容。**
+   已在 `latest_manifest()` 中统一 `resolve()`，对应测试改为比较 `resolve()` 后的路径。
+   **仅影响报告目录的路径显示，不影响生成内容。**
 
 前两项只涉及测试文件；第 3 项属于只读展示层的路径归一化，未改变生成、匹配或数据结构。
 
