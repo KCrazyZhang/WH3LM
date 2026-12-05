@@ -39,7 +39,7 @@ def main():
         return updater.helper_main(sys.argv[2])
     import webview
     api=API();page=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))/'frontend'/'index.html'
-    api.window=webview.create_window('WH3LM · 汉化MOD管理器 V'+VERSION,str(page),js_api=DesktopBridge(api),width=1500,height=900,min_size=(1080,680))
+    api.window=webview.create_window('KCrazyZ的汉化MOD管理器 V'+VERSION,str(page),js_api=DesktopBridge(api),width=1500,height=900,min_size=(1080,680))
     # Use the Edge Chromium backend on Windows; do not silently fall back to IE.
     webview.start(gui='edgechromium' if sys.platform=='win32' else None,http_server=True,debug=False)
 

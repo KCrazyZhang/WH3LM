@@ -1,203 +1,76 @@
-// Adapted from Wyccc Mod Manager, MIT, Copyright (c) 2026 Wyccc. See LICENSE-Wyccc.txt.
-const t = key => ({'details.youtubePreview':'查看视频','details.showSpoiler':'展开隐藏内容'}[key] || key)
-
-const TAG_ALIASES = {
-  s: 'strike',
-  ul: 'list',
-  ol: 'olist',
+/* WH3LM independent Steam markup renderer, based on Steam public formatting syntax.
+ * Plain input only: no arbitrary HTML, attributes, scripts or executable URLs. */
+const escapeMarkup = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tags = Object.freeze({h1:'h4',h2:'h5',h3:'h6',b:'strong',i:'em',u:'u',strike:'s',s:'s',list:'ul',olist:'ol', '*':'li',table:'table',tr:'tr',td:'td',th:'th',quote:'blockquote',code:'pre',noparse:'span',spoiler:'span',url:'a',img:'img',hr:'hr',br:'br',center:'div',p:'p',color:'span',size:'span',previewyoutube:'a'});
+const literal = new Set(['code','noparse','img']);
+const validTag = name => Object.hasOwn(tags,name);
+function address(input, image=false) {
+  let value = String(input ?? '').trim();
+  if (image) value = value.replace(/^\{STEAM_CLAN_IMAGE\}\//i,'https://clan.fastly.steamstatic.com/images/');
+  if (!image && /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#]|$)/i.test(value)) value = 'https://' + value;
+  if (!/^https?:\/\//i.test(value) || /[\u0000-\u0020\u007f\\]/.test(value)) return null;
+  try { const u = new URL(value); return u.username || u.password || !u.hostname ? null : u.href; } catch { return null; }
 }
-
-const CONTAINER_TAGS = new Set([
-  'b',
-  'i',
-  'u',
-  'strike',
-  'h1',
-  'h2',
-  'h3',
-  'list',
-  'olist',
-  'quote',
-  'code',
-  'url',
-  'img',
-  'spoiler',
-  'center',
-  'table',
-  'tr',
-  'th',
-  'td',
-  'p',
-  'color',
-  'size',
-])
-const VOID_TAGS = new Set(['hr', 'br', 'previewyoutube'])
-const SUPPORTED_TAGS = new Set([...CONTAINER_TAGS, ...VOID_TAGS, '*'])
-
-const normalizeTag = name => TAG_ALIASES[name.toLocaleLowerCase()] || name.toLocaleLowerCase()
-
-const parseTag = raw => {
-  const value = raw.trim()
-  const closing = value.startsWith('/')
-  const body = closing ? value.slice(1).trim() : value
-  const match = body.match(/^([a-z][a-z0-9]*|\*)(?:=(.*))?$/i)
-  if (!match) return null
-  const name = normalizeTag(match[1])
-  if (!SUPPORTED_TAGS.has(name)) return null
-  return {
-    name,
-    closing,
-    option: (match[2] || '').trim().replace(/^(["'])(.*)\1$/, '$2'),
+// Build a bounded tree in one pass. Unrecognized/malformed input remains visible text.
+function tokenize(source) {
+  const input = String(source ?? '').slice(0,200000);
+  const root = {name:'root',children:[]}; const stack=[root];
+  const current=()=>stack[stack.length-1];
+  const add = value => {if(value) current().children.push(value);};
+  const pattern=/\[(\/?)([a-z][a-z0-9]*|\*)(?:=([^\]\r\n]{0,4096}))?\]/gi;
+  let end=0, match;
+  while ((match=pattern.exec(input))!==null) {
+    add(input.slice(end,match.index)); end=pattern.lastIndex;
+    const token=match[2].toLowerCase(), name=token==='ul'?'list':token==='ol'?'olist':token, closing=Boolean(match[1]);
+    const arg=match[3]?.trim().replace(/^("|')(.*)\1$/,'$2');
+    if (!validTag(name)) {add(match[0]);continue;}
+    if (closing) {
+      if(['hr','br','previewyoutube'].includes(name)) continue;
+      let pos=stack.length-1;while(pos>0 && stack[pos].name!==name) pos--;
+      if(pos>0) stack.length=pos; else add(match[0]);
+      continue;
+    }
+    if (['hr','br','previewyoutube'].includes(name)) {add({name,arg,children:[]});continue;}
+    if (literal.has(name)) {
+      const finish=new RegExp('\\[/'+name+'\\]','ig'); finish.lastIndex=end;
+      const close=finish.exec(input);
+      if(close) {add({name,arg,children:[input.slice(end,close.index)]});end=pattern.lastIndex=finish.lastIndex;continue;}
+      add(match[0]);continue;
+    }
+    if(name==='*') {
+      let parent=stack.length-1;while(parent>0 && !['list','olist'].includes(stack[parent].name)) parent--;
+      if(parent===0){add(match[0]);continue;}stack.length=parent+1;
+    }
+    if(stack.length>=40){add(match[0]);continue;}
+    const node={name,arg,children:[]};add(node);stack.push(node);
   }
+  add(input.slice(end));return root;
 }
-
-const appendText = (stack, value) => {
-  if (!value) return
-  const children = stack[stack.length - 1].children
-  const previous = children[children.length - 1]
-  if (previous?.type === 'text') previous.value += value
-  else children.push({ type: 'text', value })
-}
-
-export const parseWorkshopBbcode = source => {
-  const root = { type: 'tag', name: 'root', option: '', children: [] }
-  const stack = [root]
-  const input = String(source || '')
-  const tokenPattern = /\[([^\]\r\n]{1,300})\]/g
-  let cursor = 0
-  let match
-
-  while ((match = tokenPattern.exec(input))) {
-    appendText(stack, input.slice(cursor, match.index))
-    const token = parseTag(match[1])
-    if (!token) {
-      appendText(stack, match[0])
-      cursor = tokenPattern.lastIndex
-      continue
-    }
-
-    if (token.closing) {
-      const closingName = token.name === '*' ? 'li' : token.name
-      let openIndex = -1
-      for (let index = stack.length - 1; index > 0; index -= 1) {
-        if (stack[index].name === closingName) {
-          openIndex = index
-          break
-        }
-      }
-      if (openIndex < 0) appendText(stack, match[0])
-      else stack.length = openIndex
-      cursor = tokenPattern.lastIndex
-      continue
-    }
-
-    if (token.name === '*') {
-      let listIndex = -1
-      for (let index = stack.length - 1; index > 0; index -= 1) {
-        if (stack[index].name === 'list' || stack[index].name === 'olist') {
-          listIndex = index
-          break
-        }
-      }
-      if (listIndex < 0) {
-        appendText(stack, match[0])
-      } else {
-        stack.length = listIndex + 1
-        const item = { type: 'tag', name: 'li', option: '', children: [] }
-        stack[listIndex].children.push(item)
-        stack.push(item)
-      }
-      cursor = tokenPattern.lastIndex
-      continue
-    }
-
-    const node = { type: 'tag', name: token.name, option: token.option, children: [] }
-    stack[stack.length - 1].children.push(node)
-    if (!VOID_TAGS.has(node.name)) stack.push(node)
-    cursor = tokenPattern.lastIndex
+function rawText(node) {return typeof node==='string'?node:node.children.map(rawText).join('');}
+function emit(node) {
+  if(typeof node==='string') return escapeMarkup(node);
+  const {name,arg,children}=node;
+  if(name==='img') {
+    const src=address(arg||rawText(node),true);
+    return src?`<img src="${escapeMarkup(src)}" alt="工坊图片" loading="lazy" referrerpolicy="no-referrer">`:'[图片地址不可用]';
   }
-
-  appendText(stack, input.slice(cursor))
-  return root.children
-}
-
-const escapeHtml = value => String(value)
-  .replaceAll('&', '&amp;')
-  .replaceAll('<', '&lt;')
-  .replaceAll('>', '&gt;')
-  .replaceAll('"', '&quot;')
-  .replaceAll("'", '&#39;')
-
-const textContent = node => (node.children || [])
-  .map(child => child.type === 'text' ? child.value : textContent(child))
-  .join('')
-
-const safeWebUrl = value => {
-  try {
-    const url = new URL(String(value || '').trim())
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : ''
-  } catch {
-    return ''
+  if(name==='hr') return '<hr>';
+  if(name==='br') return '<br>';
+  if(name==='previewyoutube') {const id=(arg||'').split(';')[0];return /^[A-Za-z0-9_-]{11}$/.test(id)?`<a href="https://www.youtube.com/watch?v=${id}" rel="noopener noreferrer">查看视频</a>`:'';}
+  const body=children.map(emit).join('');
+  if(name==='root') return body;
+  if(name==='url') {
+    const href=address(arg||rawText(node));
+    // No nested links or interactive markup inside link labels.
+    const title=escapeMarkup(rawText(node)||arg||'链接');
+    return href?`<a href="${escapeMarkup(href)}" rel="noopener noreferrer">${title}</a>`:title;
   }
+  if(name==='spoiler')return `<details class="wh3lm-spoiler"><summary>展开隐藏内容</summary>${body}</details>`;
+  if(name==='center')return `<div class="wh3lm-center">${body}</div>`;
+  if(name==='color')return /^(?:#[0-9a-f]{3}|#[0-9a-f]{6}|[a-z]{3,20})$/i.test(arg||'')?`<span style="color:${arg}">${body}</span>`:body;
+  if(name==='size') {const sizes={small:11,large:18,'1':10,'2':11,'3':12,'4':14,'5':16,'6':18,'7':20};const n=Object.hasOwn(sizes,arg?.toLowerCase())?sizes[arg.toLowerCase()]:null;return n?`<span style="font-size:${n}px">${body}</span>`:body;}
+  if(name==='quote')return `<blockquote>${arg?`<strong>${escapeMarkup(arg)}</strong><br>`:''}${body}</blockquote>`;
+  const tag=tags[name];return `<${tag}>${body}</${tag}>`;
 }
-
-const renderNodes = nodes => nodes.map(renderNode).join('')
-
-const renderNode = node => {
-  if (node.type === 'text') return escapeHtml(node.value)
-  const children = () => renderNodes(node.children || [])
-
-  switch (node.name) {
-    case 'b': return `<strong>${children()}</strong>`
-    case 'i': return `<em>${children()}</em>`
-    case 'u': return `<u>${children()}</u>`
-    case 'strike': return `<s>${children()}</s>`
-    case 'h1': return `<h4 class="workshop-heading workshop-heading-1">${children()}</h4>`
-    case 'h2': return `<h5 class="workshop-heading workshop-heading-2">${children()}</h5>`
-    case 'h3': return `<h6 class="workshop-heading workshop-heading-3">${children()}</h6>`
-    case 'list': return `<ul class="workshop-list">${children()}</ul>`
-    case 'olist': return `<ol class="workshop-list workshop-list-ordered">${children()}</ol>`
-    case 'li': return `<li>${children()}</li>`
-    case 'quote': return `<blockquote class="workshop-quote">${children()}</blockquote>`
-    case 'code':
-      return `<pre class="workshop-code"><code>${escapeHtml(textContent(node))}</code></pre>`
-    case 'url': {
-      const target = safeWebUrl(node.option || textContent(node))
-      if (!target) return children()
-      return `<a href="${escapeHtml(target)}" target="_blank" rel="noopener noreferrer">${children()}</a>`
-    }
-    case 'img': {
-      const target = safeWebUrl(textContent(node))
-      if (!target) return escapeHtml(textContent(node))
-      return `<img class="workshop-image" src="${escapeHtml(target)}" alt="" loading="lazy">`
-    }
-    case 'previewyoutube': {
-      const videoId = node.option.split(';')[0].trim()
-      if (!/^[a-z0-9_-]{6,20}$/i.test(videoId)) return ''
-      const target = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`
-      return `<a class="workshop-video" href="${target}" target="_blank" rel="noopener noreferrer">${t('details.youtubePreview')}</a>`
-    }
-    case 'spoiler':
-      return `<details class="workshop-spoiler"><summary>${t('details.showSpoiler')}</summary>${children()}</details>`
-    case 'center': return `<div class="workshop-center">${children()}</div>`
-    case 'table': return `<table class="workshop-table"><tbody>${children()}</tbody></table>`
-    case 'tr': return `<tr>${children()}</tr>`
-    case 'th': return `<th>${children()}</th>`
-    case 'td': return `<td>${children()}</td>`
-    case 'p': return `<p>${children()}</p>`
-    case 'color': {
-      const color = node.option.trim()
-      if (!/^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i.test(color)) return children()
-      return `<span style="color:${escapeHtml(color)}">${children()}</span>`
-    }
-    case 'size': {
-      const size = /^(small|large|[1-7])$/i.test(node.option) ? node.option.toLocaleLowerCase() : ''
-      return size ? `<span class="workshop-size-${escapeHtml(size)}">${children()}</span>` : children()
-    }
-    case 'hr': return '<hr class="workshop-rule">'
-    case 'br': return '<br>'
-    default: return children()
-  }
-}
-
-export const renderWorkshopBbcode = source => renderNodes(parseWorkshopBbcode(source))
+export const parseWorkshopBbcode = source => tokenize(source);
+export const renderWorkshopBbcode = source => emit(tokenize(source));

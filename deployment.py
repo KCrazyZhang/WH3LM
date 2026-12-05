@@ -29,7 +29,11 @@ def export_install(report,preferences,progress=lambda *_:None,forbidden=(),*,fal
         if target.is_symlink() or not target.is_file() or not known_generated(target):raise ValueError('目标同名文件不是可识别的 WH3LM 生成包，拒绝覆盖')
         old_hash=digest(target)
     dest,result=generator.export_bundle(report,preferences,audit,progress,forbidden,fallback=fallback,tagged_extra=tagged_extra,approvals=approvals,manual_entries=manual_entries,complete_independent=complete_independent,use_scan_cache=use_scan_cache,review_nonloc=review_nonloc)
+    legacy=sorted(p.name for p in target.parent.iterdir() if p.is_file() and p.name.casefold().lstrip('!') in ('wh3lm_custom_cn.pack','wh3lm_custom_cn_priority_test.pack'))
     result['installation']={'status':'report_only','target':str(target),'backup':None}
+    if legacy:
+        result['installation']['legacy_packs_retained']=legacy
+        result['installation']['warning']='旧生成包保留未修改；启用新包前请人工停用旧包，勿同时启用。'
     def record():
         p=dest/'WH3LM_Manifest.json';tmp=p.with_suffix('.tmp');tmp.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8');os.replace(tmp,p)
     if not result['pack']:

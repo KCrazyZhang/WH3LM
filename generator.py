@@ -6,7 +6,7 @@ import engine
 import manual
 from pack_reader import read_pack_index, read_pack_layout
 
-PACK_NAME='!!!!!!!!!!!!!!!!!!!!WH3LM_Custom_CN.pack'
+PACK_NAME='!!!!!WH3CN_Custom_Mod_Compilation.pack'
 LOC_PREFIX='!!!!!!!!!!!!!!!!!!!!wh3lm_'
 RESERVED={'dependencies_manager_v2.rpfm_reserved','notes.rpfm_reserved','settings.rpfm_reserved'}
 

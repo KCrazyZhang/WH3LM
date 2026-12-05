@@ -8,7 +8,7 @@ import engine, generator, collection, deployment, manual, resources, report_deta
 from cache import Preferences, data_dir, ScanCache
 from main import default_data
 
-VERSION='0.6.3'
+VERSION='0.6.4'
 
 def endpoint(fn):
     @wraps(fn)

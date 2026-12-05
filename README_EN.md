@@ -1,6 +1,6 @@
-# WH3LM — Warhammer III Localization Manager
+# KCrazyZ的汉化MOD管理器 / WH3LM
 
-**Current version: V0.6.3 (Public Beta / Pre-release)**
+**Current version: V0.6.4 (Public Beta / Pre-release)**
 
 [简体中文说明](README.md) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
@@ -30,6 +30,8 @@ It scans the mods and Chinese localization patches already present on your PC, e
 - DEBUG mode: generate into a scratch directory outside the game folder and inspect the report first.
 - Safety boundary: untrusted workshop HTML/JS cannot reach local file APIs.
 
+Default output: `!!!!!WH3CN_Custom_Mod_Compilation.pack`. Legacy `WH3LM_Custom_CN` packs are preserved; manually disable the old pack before enabling the new one.
+
 ## In-app update (V0.6.3+)
 
 **Settings → Version update** checks this repository's GitHub Releases, compares semantic versions
@@ -53,7 +55,7 @@ same Release, not authenticity against a compromised release account.
 ## Installation
 
 1. Open the **Releases** page of this repository.
-2. Download `WH3LM_V0.6.3_Windows_x64.zip` and verify it against `SHA256SUMS.txt`.
+2. Download `WH3LM_V0.6.4_Windows_x64.zip` and verify it against `SHA256SUMS.txt`.
 3. Extract it anywhere (Chinese paths and Chinese user names are supported; do not run it from inside the archive).
 4. Run `WH3LM.exe`.
 5. Open **Settings**, pick the playset source (Wyccc / WHMM / Official) and confirm the config path, the **game directory** (containing `Warhammer3.exe`) and the **workshop / mods directory**.
@@ -114,7 +116,7 @@ Please redact user names, absolute paths, Steam account data and playset content
 
 ## Credits
 
-- [Wyccc Warhammer Mod Manager](https://github.com/scnjwyc/wyccc-warhammer-mod-manager) — the workshop BBCode parser in `frontend/workshopBbcode.mjs` is adapted from this project (commit `580f6fb`), MIT License, © Wyccc; see [`LICENSE-Wyccc.txt`](LICENSE-Wyccc.txt).
+- [Wyccc Warhammer Mod Manager](https://github.com/scnjwyc/wyccc-warhammer-mod-manager) — earlier releases reused BBCode and PACK index-reading code. Both implementations were replaced in V0.6.4. Historical notices and licenses remain; see [provenance review](docs/PROVENANCE_V064.md).
 - [Shazbot WH3 Mod Manager](https://github.com/shazbot/wh3-mod-manager) — only its `config.json` / playset data structures (v2.16.14) were referenced for compatibility; no code copied.
 - Runtime/build dependencies: pywebview, Pillow, zstandard, lz4, PyInstaller — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

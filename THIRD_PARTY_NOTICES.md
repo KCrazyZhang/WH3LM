@@ -14,15 +14,16 @@ WH3LM 自身代码采用 MIT License（见 [`LICENSE`](LICENSE)），版权归 K
 - 许可证：**MIT License**，Copyright (c) 2026 Wyccc
 - 许可证全文：[`LICENSE-Wyccc.txt`](LICENSE-Wyccc.txt)
 
-**复用范围**
+**历史复用与当前兼容范围（V0.6.4）**
 
 | WH3LM 文件 | 来源 | 说明 |
 | --- | --- | --- |
-| `frontend/workshopBbcode.mjs` | Wyccc 的创意工坊 BBCode 解析器 | 改编为独立的 ES Module，用于把工坊简介的 BBCode 渲染成受限的富文本节点 |
+| `frontend/workshopBbcode.mjs` | 历史版本的 Wyccc BBCode 解析器 | V0.6.4 已替换为新实现 |
+| `pack_reader.py` | 历史版本的 Wyccc `backend/pack_reader.py` | 原文件完全一致；V0.6.4 已替换为新实现 |
 | `engine.py`（`load_state` 等读取逻辑） | Wyccc 播放集数据结构的**格式** | 仅按格式只读解析 `state.db` / `settings.json`，未复制其实现代码 |
 | 工坊元数据缓存字段（`workshop_cache.json`） | Wyccc 缓存**格式** | 只读兼容读取，用于补充 MOD 标题与简介 |
 
-其余前端布局、样式、桥接层与后端模块均为 WH3LM 的独立实现，未复制 Wyccc 的完整 Vue 应用。
+本次审查发现上述两个已知复用文件并替换；并不构成对其余源码来源的法律认证。保留原许可文件及版权声明，详见 [来源审查](docs/PROVENANCE_V064.md)。
 WH3LM 在运行时**不会**写入 Wyccc 的任何文件。
 
 ### 2. Wyccc 的更新机制（设计参考，未复制代码）

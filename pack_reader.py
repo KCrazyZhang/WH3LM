@@ -1,15 +1,19 @@
+"""Read-only PACK directory reader for WH3LM.
+
+Implementation based on the binary layout documented by TotalWar-Modding/docs
+(pack file format) and the existing WH3LM supported-format contract. Payloads
+are not decompressed or extracted here. Unknown/encrypted formats fail closed.
+"""
 from __future__ import annotations
 
+import io
+import os
 import struct
 from dataclasses import dataclass
 from pathlib import Path
 
-_PACK_MAGICS = {b"PFH2", b"PFH3", b"PFH4", b"PFH5", b"PFH6"}
-_PACK_TYPE_MASK = 0x0F
-_PACK_FLAG_INDEX_TIMESTAMPS = 0x40
-_PACK_FLAG_ENCRYPTED_INDEX = 0x80
-_PACK_FLAG_EXTENDED_HEADER = 0x100
-_MAX_PACK_INDEX_SIZE = 128 * 1024 * 1024
+_SIGNATURES = tuple(f'PFH{i}'.encode('ascii') for i in range(2, 7))
+_MAX_DIRECTORY = 128 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -23,52 +27,6 @@ class PackLayout:
     header_size: int
 
 
-def read_pack_layout(path: Path) -> PackLayout | None:
-    """Read the common PFH2-PFH6 index layout without loading Pack payloads."""
-    try:
-        file_size = path.stat().st_size
-        with path.open("rb") as stream:
-            prefix = stream.read(12)
-            magic_offset = 8 if prefix[:3] == b"MFH" and prefix[8:12] in _PACK_MAGICS else 0
-            magic = prefix[magic_offset:magic_offset + 4]
-            if magic not in _PACK_MAGICS:
-                return None
-            stream.seek(magic_offset + 4)
-            type_and_flags_data = stream.read(4)
-            index_fields = stream.read(16)
-            if len(type_and_flags_data) != 4 or len(index_fields) != 16:
-                return None
-            type_and_flags = struct.unpack("<I", type_and_flags_data)[0]
-            dependency_count, dependency_size, file_count, file_index_size = struct.unpack(
-                "<4I", index_fields
-            )
-            timestamp_size = 8 if magic in {b"PFH2", b"PFH3"} else 4
-            if len(stream.read(timestamp_size)) != timestamp_size:
-                return None
-    except OSError:
-        return None
-
-    extra_header_size = 280 if magic == b"PFH6" else (
-        20 if type_and_flags & _PACK_FLAG_EXTENDED_HEADER else 0
-    )
-    header_size = magic_offset + 4 + 4 + 16 + timestamp_size + extra_header_size
-    if (
-        dependency_size > _MAX_PACK_INDEX_SIZE
-        or file_index_size > _MAX_PACK_INDEX_SIZE
-        or header_size + dependency_size + file_index_size > file_size
-    ):
-        return None
-    return PackLayout(
-        magic=magic,
-        type_and_flags=type_and_flags,
-        dependency_count=dependency_count,
-        dependency_size=dependency_size,
-        file_count=file_count,
-        file_index_size=file_index_size,
-        header_size=header_size,
-    )
-
-
 @dataclass(frozen=True)
 class PackIndexEntry:
     name: str
@@ -77,44 +35,87 @@ class PackIndexEntry:
     compressed: bool
 
 
-def read_pack_index(path: Path) -> list[PackIndexEntry]:
-    layout = read_pack_layout(path)
-    if layout is None:
-        with path.open("rb") as stream:
-            prefix = stream.read(12)
-        if prefix[:4] not in _PACK_MAGICS and not (prefix[:3] == b"MFH" and prefix[8:12] in _PACK_MAGICS):
-            return []
-        raise ValueError(f"Pack 索引无效：{path.name}")
-    if layout.type_and_flags & _PACK_FLAG_ENCRYPTED_INDEX:
-        raise ValueError(f"不支持加密 Pack 索引：{path.name}")
-    index_offset = layout.header_size + layout.dependency_size
-    with path.open("rb") as stream:
-        stream.seek(index_offset)
-        index = stream.read(layout.file_index_size)
-    if len(index) != layout.file_index_size:
-        raise ValueError(f"Pack 索引不完整：{path.name}")
-    timestamp_size = (
-        8 if layout.magic in {b"PFH2", b"PFH3"} else 4
-    ) if layout.type_and_flags & _PACK_FLAG_INDEX_TIMESTAMPS else 0
-    compression_flag_size = 1 if layout.magic in {b"PFH5", b"PFH6"} else 0
-    fixed_entry_size = 4 + timestamp_size + compression_flag_size
-    cursor = 0
-    data_offset = index_offset + len(index)
-    file_size = path.stat().st_size
-    entries: list[PackIndexEntry] = []
+class _InvalidDirectory(ValueError):
+    pass
+
+
+def _exact(stream, size):
+    block = stream.read(size)
+    if len(block) != size:
+        raise _InvalidDirectory('truncated PACK directory')
+    return block
+
+
+def _header(stream, total):
+    signature = stream.read(4)
+    origin = 0
+    if signature.startswith(b'MFH'):
+        stream.seek(8)
+        signature = stream.read(4)
+        origin = 8
+    if signature not in _SIGNATURES:
+        return None
+    fields = struct.unpack('<5I', _exact(stream, 20))
+    flags, dep_count, dep_bytes, files, index_bytes = fields
+    version = int(chr(signature[-1]))
+    stamp_bytes = 8 if version in (2, 3) else 4
+    extension = 280 if version == 6 else (20 if flags & 0x100 else 0)
+    end = origin + 24 + stamp_bytes + extension
+    if max(dep_bytes, index_bytes) > _MAX_DIRECTORY or end + dep_bytes + index_bytes > total:
+        raise _InvalidDirectory('PACK directory extends beyond file or size limit')
+    return PackLayout(signature, *fields, end)
+
+
+def read_pack_layout(path: Path) -> PackLayout | None:
+    """Return metadata for supported untruncated headers, otherwise None."""
+    try:
+        with Path(path).open('rb') as stream:
+            return _header(stream, os.fstat(stream.fileno()).st_size)
+    except (OSError, _InvalidDirectory):
+        return None
+
+
+def _entries(layout, block, payload_start, total):
+    version = int(chr(layout.magic[-1]))
+    stamp = (8 if version < 4 else 4) if layout.type_and_flags & 0x40 else 0
+    compression = version >= 5
+    metadata_size = 4 + stamp + int(compression)
+    if layout.file_count > len(block) // (metadata_size + 2):
+        raise _InvalidDirectory('impossible file count')
+    # Interpret each length-prefixed record and NUL-terminated name separately.
+    # BytesIO keeps directory positions independent of the actual PACK stream.
+    directory = io.BytesIO(block)
+    remaining = total - payload_start
+    payload = payload_start
     for _ in range(layout.file_count):
-        if cursor + fixed_entry_size > len(index):
-            raise ValueError(f"Pack 文件索引损坏：{path.name}")
-        size = struct.unpack_from("<I", index, cursor)[0]
-        compressed = bool(compression_flag_size and index[cursor + 4 + timestamp_size])
-        cursor += fixed_entry_size
-        terminator = index.find(b"\0", cursor)
-        if terminator < 0 or terminator == cursor or data_offset + size > file_size:
-            raise ValueError(f"Pack 文件索引损坏：{path.name}")
-        name = index[cursor:terminator].decode("utf-8", errors="replace")
-        entries.append(PackIndexEntry(name, data_offset, size, compressed))
-        data_offset += size
-        cursor = terminator + 1
-    if cursor != len(index):
-        raise ValueError(f"Pack 文件索引损坏：{path.name}")
-    return entries
+        fixed = _exact(directory, metadata_size)
+        size = int.from_bytes(fixed[:4], 'little')
+        start = directory.tell()
+        stop = block.find(b'\x00', start)
+        if stop <= start or size > remaining:
+            raise _InvalidDirectory('invalid file name or payload bounds')
+        name = block[start:stop].decode('utf-8', errors='replace')
+        directory.seek(stop + 1)
+        yield PackIndexEntry(name, payload, size, bool(fixed[-1]) if compression else False)
+        payload += size
+        remaining -= size
+    if directory.tell() != len(block):
+        raise _InvalidDirectory('unexpected bytes after last index record')
+
+
+def read_pack_index(path: Path) -> list[PackIndexEntry]:
+    """Return offsets and lengths, never write to the original PACK."""
+    path = Path(path)
+    try:
+        with path.open('rb') as stream:
+            total = os.fstat(stream.fileno()).st_size
+            layout = _header(stream, total)
+            if layout is None:
+                return []
+            if layout.type_and_flags & 0x80:
+                raise _InvalidDirectory('encrypted PACK index is unsupported')
+            stream.seek(layout.header_size + layout.dependency_size)
+            block = _exact(stream, layout.file_index_size)
+            return list(_entries(layout, block, stream.tell(), total))
+    except _InvalidDirectory as error:
+        raise ValueError(f'Pack 索引无效：{path.name} ({error})') from error

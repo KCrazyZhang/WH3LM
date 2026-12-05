@@ -36,11 +36,11 @@ def run_scan(root,playset=None,all_workshop=True,extra=(),game=None,workshop=Non
 def gui():
     import tkinter as tk
     from tkinter import ttk, filedialog, messagebox
-    root=tk.Tk();root.title('WH3LM · 汉化MOD管理器  |  V0.5.5');root.geometry(f'{min(1660,root.winfo_screenwidth()-40)}x{min(900,root.winfo_screenheight()-80)}');root.minsize(1160,690)
+    root=tk.Tk();root.title('KCrazyZ的汉化MOD管理器  |  V0.5.5');root.geometry(f'{min(1660,root.winfo_screenwidth()-40)}x{min(900,root.winfo_screenheight()-80)}');root.minsize(1160,690)
     dark_theme.apply(root,ttk)
     root.columnconfigure(0,weight=1);root.rowconfigure(3,weight=1)
     header=ttk.Frame(root,padding=(14,8),style='Header.TFrame');header.grid(row=0,column=0,sticky='ew');header.columnconfigure(2,weight=1)
-    ttk.Label(header,text='WH3LM',style='Brand.TLabel').grid(row=0,column=0,sticky='w',padx=(0,12));ttk.Label(header,text='汉化MOD管理器  ·  V0.5.4',style='Header.TLabel').grid(row=0,column=1,sticky='w')
+    ttk.Label(header,text='WH3LM',style='Brand.TLabel').grid(row=0,column=0,sticky='w',padx=(0,12));ttk.Label(header,text='KCrazyZ的汉化MOD管理器  ·  V0.5.5',style='Header.TLabel').grid(row=0,column=1,sticky='w')
     settings_win=tk.Toplevel(root);settings_win.withdraw();settings_win.title('设置 · WH3LM');settings_win.geometry('940x580');settings_win.minsize(760,430);settings_win.transient(root);settings_win.protocol('WM_DELETE_WINDOW',settings_win.withdraw)
     settings_shell=ttk.Frame(settings_win,padding=16);settings_shell.pack(fill='both',expand=True)
     ttk.Label(settings_shell,text='管理器设置',style='Title.TLabel').pack(anchor='w',pady=(0,12))
@@ -55,7 +55,7 @@ def gui():
     settings_page(settings)
     ui_config=ui_helpers.load_settings()
     rpfm_path=tk.StringVar(value=ui_config.get('rpfm',''));remote_images=tk.BooleanVar(value=ui_config.get('remote_images',True))
-    ttk.Label(settings_about,text='WH3LM · 汉化MOD管理器 V'+VERSION,style='Title.TLabel').pack(anchor='w');ttk.Label(settings_about,text='独立汉化合集管理工具；不会修改 Wyccc 的播放集。',wraplength=480).pack(anchor='w',pady=12)
+    ttk.Label(settings_about,text='KCrazyZ的汉化MOD管理器 V'+VERSION,style='Title.TLabel').pack(anchor='w');ttk.Label(settings_about,text='独立汉化合集管理工具；不会修改 Wyccc 的播放集。',wraplength=480).pack(anchor='w',pady=12)
     def toggle_settings():
         settings_win.deiconify();settings_win.lift();settings_win.focus_set()
     ttk.Button(header,text='设置',command=toggle_settings).grid(row=0,column=7,padx=(3,0))

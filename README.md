@@ -1,6 +1,6 @@
-# WH3LM — 汉化MOD管理器
+# KCrazyZ的汉化MOD管理器 / WH3LM
 
-**Warhammer III Localization Manager** · 当前版本 **V0.6.3 (Public Beta / Pre-release)**
+**Warhammer III Localization Manager** · 当前版本 **V0.6.4 (Public Beta / Pre-release)**
 
 [English README](README_EN.md) · [更新日志](CHANGELOG.md) · [测试报告](TEST_REPORT.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
 
@@ -11,7 +11,9 @@ WH3LM 是一款专为《全面战争：战锤 III》（Total War: WARHAMMER III�
 - 不修改游戏原始文件，不修改 Wyccc / WHMM / 官方 MOD 管理器的配置。
 - 生成的是一个新的个人 PACK，是否停用原汉化补丁由你自己审核决定。
 
-![WH3LM 主界面](docs/screenshots/main-window.png)
+![WH3LM V0.6.4 主界面](docs/screenshots/main-window-v064.png)
+
+![WH3LM V0.6.3 历史截图](docs/screenshots/main-window.png)
 
 > WH3LM 是独立的社区工具，与 Creative Assembly、SEGA 及 Games Workshop 无任何官方关联。
 > Total War、WARHAMMER 及相关名称与商标归其各自所有者所有。
@@ -47,7 +49,7 @@ WH3LM 是一款专为《全面战争：战锤 III》（Total War: WARHAMMER III�
 ## 安装与使用
 
 1. 前往本仓库的 **Releases** 页面。
-2. 下载 `WH3LM_V0.6.3_Windows_x64.zip`（便携版），并核对 `SHA256SUMS.txt`。
+2. 下载 `WH3LM_V0.6.4_Windows_x64.zip`（便携版），并核对 `SHA256SUMS.txt`。
 3. 解压到任意目录（**支持中文路径和中文用户名**，但请勿直接在压缩包内运行）。
 4. 双击 `WH3LM.exe`。
 5. 打开「设置」，选择播放集来源（Wyccc / WHMM / 官方），并核对：
@@ -56,7 +58,7 @@ WH3LM 是一款专为《全面战争：战锤 III》（Total War: WARHAMMER III�
    - **创意工坊 / MOD 目录**。
 6. 读取播放集，选择要处理的播放集，然后开始扫描 MOD。
 7. 在左侧待汉化列表中把需要的 MOD 加入个人合集，并确认每个 MOD 的汉化来源。
-8. **退出游戏**，然后生成个人汉化 PACK。
+8. **退出游戏**，然后生成个人汉化 PACK，默认文件名为 `!!!!!WH3CN_Custom_Mod_Compilation.pack`。旧 `WH3LM_Custom_CN` 系列生成包保留不删除，请人工停用旧包，勿同时启用。
 9. 在游戏 MOD 管理器中启用生成的个人汉化 PACK，并把它排在原 MOD 之后。
 
 > ⚠️ 生成报告会列出“可考虑停用”的原汉化补丁。请**人工审核**后再决定是否停用，不要盲目批量禁用。
@@ -164,7 +166,7 @@ A：不能，也不打算这么做。生成报告只给出建议清单，实际�
 
 ## Credits
 
-- [Wyccc Warhammer Mod Manager](https://github.com/scnjwyc/wyccc-warhammer-mod-manager) — `frontend/workshopBbcode.mjs` 的创意工坊 BBCode 解析器改编自该项目（commit `580f6fb`），MIT License，版权归 Wyccc 所有，完整文本见 [`LICENSE-Wyccc.txt`](LICENSE-Wyccc.txt)。
+- [Wyccc Warhammer Mod Manager](https://github.com/scnjwyc/wyccc-warhammer-mod-manager) — 历史版本曾复用 BBCode 与 PACK 索引读取代码；V0.6.4 已替换这两个实现。保留历史版权声明与许可证，播放集兼容和更新设计参考仍保留，详见 [代码来源审查](docs/PROVENANCE_V064.md)。
 - [Shazbot WH3 Mod Manager](https://github.com/shazbot/wh3-mod-manager) — 仅参考其 `config.json` 与播放集数据结构（v2.16.14）用于兼容读取，未复制其代码。
 - 运行与构建依赖：pywebview、Pillow、zstandard、lz4、PyInstaller 等，许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
