@@ -102,3 +102,20 @@ Gitee 镜像「已声明但未启用」、清单哈希与 `SHA256SUMS.txt` 交�
   下载，拒绝非 HTTPS、带用户名密码、非 443 端口与未知主机的跳转；不执行任何用户提供的命令。
 - 更新只替换 EXE 自身与 `%LOCALAPPDATA%\WH3LM\updates` 下的暂存文件，不触碰个人合集、游戏文件与外部管理器配置。
 - 无数字签名：SHA256 仅证明与同一 Release 的清单一致，不能抵抗发布账号被攻破。
+
+## 6. 发布后核验（V0.6.3 Release）
+
+- ✅ Release `v0.6.3`：`draft=false`、`prerelease=true`、6 个资产齐全，由 Actions 以「草稿 → 上传 → 校验 → 发布」流程产生。
+- ✅ 三方哈希一致：Release API `digest` = `SHA256SUMS.txt` 中该行 = `update/update-manifest.json` 的
+  `download.sha256` = `f09ccd357896ead39587559c68490e466cab808b5d9e4b4a7244de7610a2f79f`，
+  大小均为 `26,100,446` 字节；下载后本地计算一致。
+- ✅ Actions 在发布后自动生成并提交 `update/update-manifest.json`（commit `cad16c3`，带 `[skip ci]`），
+  `beta` 槽位记录 `0.6.3`、下载地址、sha256、size 与更新日志。
+- ✅ 用真实数据验证清单优先路径：`UpdateService('0.6.2').check()` 得到
+  `source=manifest, channel=beta, tag=v0.6.3, size=26100446`（不再走 Releases API）。
+- ✅ 用**发布版 EXE**（从 Release 下载、SHA256 校验通过）重跑更新 helper 四个用例：
+  正常替换 + 就绪握手（退出码 0、`ready=0.6.3`、`.bak` 保留）、BOM 清单、哈希不符拒绝（退出码 1、原 EXE 未动）、
+  新版本启动失败自动回滚并重启旧版本；用户 `preferences.json` 全程未变。
+- ⚠️ 本机对 `release-assets.githubusercontent.com` 的 Python TLS 校验间歇失败
+  （`CERTIFICATE_VERIFY_FAILED`），因此 26 MB 资产改用 Windows schannel（curl）下载后做哈希核对；
+  下载代码本身已在 §2.2 用真实 26 MB 资产 + 真实 socket 验证，并在 §2.3 有过一次真实 GitHub 完整下载成功的记录。
