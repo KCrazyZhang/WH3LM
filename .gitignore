@@ -1,0 +1,71 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.pyd
+*.pyo
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---- Virtual environments ----
+.venv/
+venv/
+env/
+.buildvenv/
+.buildvenv*/
+
+# ---- PyInstaller / build output ----
+build/
+dist/
+*.spec
+*.manifest
+*.toc
+
+# ---- Local release scratch (kept out of history) ----
+release/
+artifacts/
+*.zip
+SHA256SUMS.txt
+
+# ---- Secrets / local configuration ----
+.env
+.env.*
+*.pem
+*.key
+secrets.json
+
+# ---- WH3LM runtime data (must never be committed) ----
+# The app writes to %LOCALAPPDATA%\WH3LM, but keep a guard in case a
+# portable copy is ever pointed at the repository directory.
+preferences.json
+preferences.tmp
+scan_v2.sqlite3
+artwork/
+artwork_v1/
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+
+# ---- User / game data ----
+# Personal playsets, generated localization packs, scan reports, caches.
+*.twmods
+WH3LM_scan_report.json
+WH3LM_Manifest.json
+WH3LM_Unaccounted_KEYS.json
+WH3LM_Disable_List.txt
+steam_appid.txt
+
+# ---- Logs ----
+*.log
+logs/
+*.dmp
+
+# ---- Editors / OS ----
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store

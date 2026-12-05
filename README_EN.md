@@ -1,0 +1,112 @@
+# WH3LM — Warhammer III Localization Manager
+
+**Current version: V0.6.2 (Public Beta / Pre-release)**
+
+[简体中文说明](README.md) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+WH3LM is a standalone Windows desktop tool for **Total War: WARHAMMER III** (it is *not* an in-game mod).
+It scans the mods and Chinese localization patches already present on your PC, estimates which localization patch best covers each mod, and merges several patches into **one personal localization PACK** so that you do not end up with overlapping, conflicting localization files.
+
+- Works only with files **you already own and have downloaded**. It never downloads third-party localization content.
+- Never modifies vanilla game files, and never writes to Wyccc / WHMM / official mod-manager configuration.
+- The generated PACK is a new file; whether to disable the original localization patches is **your** decision.
+
+![WH3LM main window](docs/screenshots/main-window.png)
+
+> WH3LM is an independent community tool and is not affiliated with Creative Assembly, SEGA, or Games Workshop.
+> Total War, WARHAMMER and related marks belong to their respective owners.
+
+## Features
+
+- KEY-based matching between base mods and local localization patches.
+- Coverage estimates per candidate source; automatic or per-mod manual source selection.
+- Merging many patches into a single personal localization PACK.
+- Personal collections saved per playset (reusable mapping of "base mod → localization source").
+- Shared-KEY de-duplication and conflict handling (manual choice beats automatic).
+- Export of uncovered KEYs for manual translation, plus import of manual translations.
+- Playset sources: **Wyccc**, **WHMM / WH3 Mod Manager**, and **official `.twmods` profiles**.
+- Local thumbnails, large covers, BBCode workshop descriptions rendered as restricted rich text.
+- Two-way drag and drop, batch add/remove, context menus, pagination.
+- DEBUG mode: generate into a scratch directory outside the game folder and inspect the report first.
+- Safety boundary: untrusted workshop HTML/JS cannot reach local file APIs.
+
+## Requirements
+
+- Windows 10 or Windows 11, **x64**
+- **Microsoft Edge WebView2 Runtime** (bundled with Windows 11; install it on Windows 10 if missing)
+- Total War: WARHAMMER III installed
+- No Python installation is required when using the released `WH3LM.exe`
+
+## Installation
+
+1. Open the **Releases** page of this repository.
+2. Download `WH3LM_V0.6.2_Windows_x64.zip` and verify it against `SHA256SUMS.txt`.
+3. Extract it anywhere (Chinese paths and Chinese user names are supported; do not run it from inside the archive).
+4. Run `WH3LM.exe`.
+5. Open **Settings**, pick the playset source (Wyccc / WHMM / Official) and confirm the config path, the **game directory** (containing `Warhammer3.exe`) and the **workshop / mods directory**.
+6. Load the playset, select it, and start scanning.
+7. Add the mods you want to localize to your personal collection and confirm the source for each one.
+8. **Close the game**, then generate the personal localization PACK.
+9. Enable the generated PACK in the game's mod manager, after the base mods.
+
+> The report lists original localization patches that *may* be disabled. Review it manually — do not batch-disable blindly.
+> Prefer generating into a scratch directory in DEBUG mode once before writing into the game `data` folder.
+
+### Running from source
+
+```bat
+:: Python 3.11 or 3.12, 64-bit
+Install_Web_Dependencies.bat   :: creates .venv and installs dependencies (needs internet)
+Start_WH3LM.bat                :: starts the desktop app
+```
+
+- `Start_Browser_Preview.bat` — loopback-only browser preview with mock data; no real file operations.
+- `Start_Legacy_Tkinter.bat` — legacy V0.5.5 Tkinter UI (needs the old dependencies).
+
+### Building the EXE yourself
+
+```bat
+Build_Windows_EXE.bat
+```
+
+It creates `.buildvenv`, installs `requirements-build.txt`, and builds with PyInstaller into `dist\WH3LM\`. **Ship the whole folder**, never the bare EXE.
+
+## Verification status
+
+- ✅ 91 Python unit/integration tests pass (Python 3.12.10, Windows x64).
+- ✅ PACK generation and read-back, cross-source KEY merging, shared KEYs, uncovered-KEY export.
+- ✅ PyInstaller build succeeds and the app launches (three-column UI and settings dialog render).
+- ⚠️ Not verified inside the actual game (**needs in-game verification**).
+- ⚠️ Not verified against every real Wyccc / WHMM / official playset; formats are covered by fixtures (**needs field verification**).
+- ⚠️ Large workshop libraries (thousands of mods) have not been timed (**needs field verification**).
+
+See [TEST_REPORT.md](TEST_REPORT.md). Anything not actually verified is explicitly marked as *pending in-game verification*; no results are invented.
+
+## Known limitations
+
+- One of the three supported playset sources is required; there is no "scan everything without a playset" mode.
+- WHMM "always enabled" and extra load-order rules are not recomputed.
+- The official manager's unsaved current list and the legacy launcher database are not supported.
+- The report window is structured text; the old Tk report tables are not fully reproduced.
+- Non-LOC resource review is only available in DEBUG mode.
+- The EXE is unsigned and may trigger SmartScreen. Verify with the source and `SHA256SUMS.txt`; do **not** disable system protection to run it.
+
+## Issues
+
+Use the issue templates: Bug Report / Feature Request / MOD Compatibility Issue.
+Please redact user names, absolute paths, Steam account data and playset contents before posting logs.
+
+## Credits
+
+- [Wyccc Warhammer Mod Manager](https://github.com/scnjwyc/wyccc-warhammer-mod-manager) — the workshop BBCode parser in `frontend/workshopBbcode.mjs` is adapted from this project (commit `580f6fb`), MIT License, © Wyccc; see [`LICENSE-Wyccc.txt`](LICENSE-Wyccc.txt).
+- [Shazbot WH3 Mod Manager](https://github.com/shazbot/wh3-mod-manager) — only its `config.json` / playset data structures (v2.16.14) were referenced for compatibility; no code copied.
+- Runtime/build dependencies: pywebview, Pillow, zstandard, lz4, PyInstaller — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## License
+
+WH3LM's own code is released under the **MIT License**, © 2026 **KCrazyZ** — see [LICENSE](LICENSE).
+Third-party components and adapted code remain under their respective licenses.
+
+---
+
+**Disclaimer**: provided "as is", without warranty of any kind. Generated or replaced PACK files can affect game stability — validate on a test playset and back up your data.

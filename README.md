@@ -1,0 +1,135 @@
+# WH3LM — 汉化MOD管理器
+
+**Warhammer III Localization Manager** · 当前版本 **V0.6.2 (Public Beta / Pre-release)**
+
+[English README](README_EN.md) · [更新日志](CHANGELOG.md) · [测试报告](TEST_REPORT.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
+
+WH3LM 是一款专为《全面战争：战锤 III》（Total War: WARHAMMER III）设计的**独立桌面工具**，不是游戏内 MOD。
+它扫描你本地已经下载的 MOD 与汉化资源，帮你判断哪个汉化补丁最适合某个 MOD，并把多个汉化补丁**整合成一个个人的汉化 PACK**，从而减少重复汉化资源与潜在冲突。
+
+- 只处理**你自己电脑上已有**的 MOD 与汉化文件，不提供任何汉化补丁下载。
+- 不修改游戏原始文件，不修改 Wyccc / WHMM / 官方 MOD 管理器的配置。
+- 生成的是一个新的个人 PACK，是否停用原汉化补丁由你自己审核决定。
+
+![WH3LM 主界面](docs/screenshots/main-window.png)
+
+> WH3LM 是独立的社区工具，与 Creative Assembly、SEGA 及 Games Workshop 无任何官方关联。
+> Total War、WARHAMMER 及相关名称与商标归其各自所有者所有。
+
+---
+
+## 主要功能
+
+| 能力 | 说明 |
+| --- | --- |
+| 自动匹配汉化资源 | 按 LOC KEY 比对原 MOD 与本地汉化补丁，估算覆盖率 |
+| 覆盖率估算 | 显示每个候选汉化能覆盖多少词条，避免“看起来是汉化其实没多少” |
+| 自动 / 手动选择来源 | 可整批自动选优，也可逐个 MOD 指定汉化来源 |
+| 多 MOD 汉化合并 | 把多个汉化补丁合并成单个个人汉化 PACK |
+| 个人汉化合集 | 按播放集保存“原 MOD → 汉化来源”的对应关系，可反复复用 |
+| 共享 KEY 与冲突处理 | 多个 MOD 共用同一 KEY 时只写入一次，手动来源优先于自动 |
+| 缺失词条导出 | 输出未被覆盖的 KEY，方便后续人工补译 |
+| 人工译文导入 | 支持把人工翻译的文本合并进生成结果 |
+| 播放集来源 | 支持 **Wyccc**、**WHMM / WH3 Mod Manager**、**官方 MOD 管理器已保存的 `.twmods`** |
+| MOD 展示 | 本地缩略图、大封面、创意工坊 BBCode 简介富文本渲染 |
+| 交互 | 双向拖拽、批量添加 / 移除、右键菜单、分页 |
+| DEBUG 调试模式 | 先在游戏目录之外的空目录生成 PACK 并检查报告，再写入游戏 |
+| 安全边界 | 创意工坊简介按纯文本 / 受限富文本渲染，不可信 HTML 无法调用本地文件接口 |
+
+## 系统要求
+
+- Windows 10 / Windows 11 **x64**
+- **Microsoft Edge WebView2 Runtime**（Windows 11 通常已内置；Windows 10 若缺少请从微软官网安装）
+- 已安装《全面战争：战锤 III》
+- 使用发布包中的 `WH3LM.exe` 时**无需安装 Python**
+
+## 安装与使用
+
+1. 前往本仓库的 **Releases** 页面。
+2. 下载 `WH3LM_V0.6.2_Windows_x64.zip`（便携版），并核对 `SHA256SUMS.txt`。
+3. 解压到任意目录（**支持中文路径和中文用户名**，但请勿直接在压缩包内运行）。
+4. 双击 `WH3LM.exe`。
+5. 打开「设置」，选择播放集来源（Wyccc / WHMM / 官方），并核对：
+   - 对应管理器的配置路径；
+   - **游戏目录**（包含 `Warhammer3.exe`）；
+   - **创意工坊 / MOD 目录**。
+6. 读取播放集，选择要处理的播放集，然后开始扫描 MOD。
+7. 在左侧待汉化列表中把需要的 MOD 加入个人合集，并确认每个 MOD 的汉化来源。
+8. **退出游戏**，然后生成个人汉化 PACK。
+9. 在游戏 MOD 管理器中启用生成的个人汉化 PACK，并把它排在原 MOD 之后。
+
+> ⚠️ 生成报告会列出“可考虑停用”的原汉化补丁。请**人工审核**后再决定是否停用，不要盲目批量禁用。
+> 建议先在 DEBUG 模式下生成到临时目录验证一次，确认无误后再写入游戏 DATA。
+
+### 从源码运行（开发者）
+
+```bat
+:: 需要 Python 3.11 或 3.12 (64 位)
+Install_Web_Dependencies.bat   :: 创建 .venv 并安装依赖（需要网络）
+Start_WH3LM.bat                :: 启动桌面版
+```
+
+- `Start_Browser_Preview.bat`：只绑定本机的浏览器预览模式，用模拟数据检查界面，不暴露真实文件操作。
+- `Start_Legacy_Tkinter.bat`：启动 V0.5.5 的旧 Tkinter 界面（需要旧版依赖），说明见 `README_Legacy_V055.md`。
+
+### 自行构建 EXE
+
+```bat
+Build_Windows_EXE.bat
+```
+
+脚本会创建 `.buildvenv`、安装 `requirements-build.txt` 中的依赖，并用 PyInstaller 生成 `dist\WH3LM\`。**请保留整个目录**，不要只把 EXE 单独拷出来发布。
+
+## 已验证 / 待验证
+
+- ✅ 91 项 Python 单元与集成测试通过（Python 3.12.10 / Windows x64）。
+- ✅ 临时 PACK 的生成与回读验证、跨来源 KEY 合并、共享 KEY、缺失词条导出。
+- ✅ PyInstaller EXE 在本机构建成功并启动，三栏界面与设置窗口可正常显示。
+- ⚠️ 未在真实游戏内验证生成 PACK 的实际汉化效果（**待实机验证**）。
+- ⚠️ 未在每位用户的 Wyccc / WHMM / 官方播放集上逐一实机验证，格式解析由测试夹具覆盖（**待实机验证**）。
+- ⚠️ 未验证大规模工坊库（数千 MOD）下的扫描耗时（**待实机验证**）。
+
+详细结果见 [TEST_REPORT.md](TEST_REPORT.md)。**无法实机验证的项目一律标注为“待实机验证”，不虚构测试结论。**
+
+## 已知限制
+
+- 必须选择三种受支持的播放集来源之一，没有“无播放集全库扫描”模式。
+- WHMM 的“始终启用”与额外加载顺序规则不会被重算。
+- 官方 MOD 管理器的**未保存当前列表**和旧启动器内部数据库暂不支持。
+- 报告窗口目前以结构化文本展示，旧 Tk 版的报告分页表格未完全复刻。
+- 非 LOC 资源的审核仅在 DEBUG 模式下开放。
+- 未签名的 EXE 可能触发 Windows SmartScreen 提示；请用源码和 `SHA256SUMS.txt` 自行校验，**不建议为了运行而关闭系统安全防护**。
+
+## 常见问题
+
+**Q：生成的 PACK 会不会破坏我的存档？**
+A：不会写入存档。但 PACK 会写入游戏 `data` 目录，建议先备份，并先在 DEBUG 模式下生成到临时目录验证。
+
+**Q：为什么某个 MOD 没有可选的汉化来源？**
+A：说明本地已有的汉化补丁里没有能匹配到该 MOD 文本 KEY 的条目。请确认汉化补丁已下载到创意工坊目录并重新扫描。
+
+**Q：需要联网吗？**
+A：扫描与生成完全在本地进行。仅在渲染创意工坊简介中的网络图片时会由 WebView2 发起请求，可在设置中关闭。
+
+**Q：能自动帮我停用旧的汉化补丁吗？**
+A：不能，也不打算这么做。生成报告只给出建议清单，实际是否停用由你决定。
+
+## 问题反馈
+
+请使用 Issues 中的模板：Bug Report / Feature Request / MOD Compatibility Issue。
+提交日志前请**脱敏**：删除 Windows 用户名、绝对路径、Steam 账号信息、播放集内容等个人数据。
+
+## Credits
+
+- [Wyccc Warhammer Mod Manager](https://github.com/scnjwyc/wyccc-warhammer-mod-manager) — `frontend/workshopBbcode.mjs` 的创意工坊 BBCode 解析器改编自该项目（commit `580f6fb`），MIT License，版权归 Wyccc 所有，完整文本见 [`LICENSE-Wyccc.txt`](LICENSE-Wyccc.txt)。
+- [Shazbot WH3 Mod Manager](https://github.com/shazbot/wh3-mod-manager) — 仅参考其 `config.json` 与播放集数据结构（v2.16.14）用于兼容读取，未复制其代码。
+- 运行与构建依赖：pywebview、Pillow、zstandard、lz4、PyInstaller 等，许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+## 许可证
+
+WH3LM 自身代码采用 **MIT License**，版权归 **KCrazyZ** 所有，详见 [LICENSE](LICENSE)。
+第三方组件与复用代码遵循其各自的许可证。
+
+---
+
+**免责声明**：本工具按“现状”提供，不附带任何担保。使用本工具生成或替换的 PACK 文件可能影响游戏稳定性，请在测试播放集上先行验证，并自行备份重要文件。

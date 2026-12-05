@@ -1,0 +1,112 @@
+name: Bug Report
+description: 报告 WH3LM 本身的功能异常（崩溃、界面错误、生成失败等）
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请先确认：
+        1. 已查看 [README](../blob/main/README.md) 的「已知限制」；
+        2. 使用的是最新 [Release](../releases/latest)；
+        3. **已删除日志中的个人信息**（Windows 用户名、绝对路径、Steam 账号、播放集内容）。
+
+  - type: input
+    id: version
+    attributes:
+      label: WH3LM 版本
+      description: 设置窗口或标题栏显示的版本号
+      placeholder: "例如 V0.6.2"
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Windows 版本
+      description: 可在「设置 → 系统 → 关于」查看
+      placeholder: "例如 Windows 11 23H2 x64 (26100.2314)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: manager
+    attributes:
+      label: 使用的 MOD 管理器 / 播放集来源
+      options:
+        - Wyccc Mod Manager
+        - WHMM / WH3 Mod Manager
+        - 官方 MOD 管理器（.twmods）
+        - 未使用播放集（仅界面问题）
+    validations:
+      required: true
+
+  - type: input
+    id: webview2
+    attributes:
+      label: Edge WebView2 Runtime 版本（如已知）
+      description: 在「设置 → 应用 → 已安装的应用」中搜索 WebView2
+      placeholder: "例如 131.0.2903.86"
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 用一两句话说明发生了什么
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开设置，选择 ...
+        2. 读取播放集 ...
+        3. 点击生成 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      description: 实际看到的现象，可包含错误提示原文
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: 截图
+      description: 可直接把图片拖进本输入框
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 错误日志（已脱敏）
+      description: |
+        崩溃日志位于 `%LOCALAPPDATA%\WH3LM\logs\wh3lm_error.log`。
+        **请先删除其中的用户名、绝对路径、Steam 账号与播放集内容。**
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 我已确认日志中不包含个人信息、账号凭据或私有路径
+          required: true
+        - label: 我已备份原有 MOD 配置（涉及生成/替换 PACK 的问题）
+          required: false

@@ -1,0 +1,88 @@
+name: MOD Compatibility Issue
+description: 某个 MOD 无法匹配汉化、覆盖率异常或生成的 PACK 在游戏内无效
+title: "[Compat] "
+labels: ["compatibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        兼容性问题通常与具体 MOD 的 PACK 结构有关。请尽量提供以下信息，
+        但**不要上传**受版权保护的 MOD/PACK 文件本体，也不要上传完整游戏文件。
+
+  - type: input
+    id: version
+    attributes:
+      label: WH3LM 版本
+      placeholder: "例如 V0.6.2"
+    validations:
+      required: true
+
+  - type: input
+    id: manager
+    attributes:
+      label: MOD 管理器与版本
+      placeholder: "例如 WHMM 2.16.14 / Wyccc 1.4 / 官方启动器"
+    validations:
+      required: true
+
+  - type: input
+    id: base_mod
+    attributes:
+      label: 原 MOD 名称与工坊 ID
+      placeholder: "例如 SCM Marienburg (9.0) / 1234567890"
+    validations:
+      required: true
+
+  - type: input
+    id: loc_source
+    attributes:
+      label: 使用的汉化补丁名称与工坊 ID（如适用）
+      placeholder: "例如 TT 汉化合集 / 1234567891"
+
+  - type: dropdown
+    id: symptom
+    attributes:
+      label: 问题类型
+      options:
+        - 原 MOD 完全没有可选的汉化来源
+        - 覆盖率明显偏低（应为 100% 却很低）
+        - 生成成功但游戏内仍显示英文
+        - 生成后游戏启动崩溃 / MOD 冲突
+        - 共享 KEY 或额外词条被错误合并
+        - 其他（在下方说明）
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: 详细说明
+      description: 包含你选择的是自动还是手动来源、生成报告中的覆盖率数字等
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 生成报告片段 / 日志（已脱敏）
+      description: 只贴与问题相关的几行，删除个人路径与账号信息
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 我没有在本 Issue 中上传 MOD/PACK 文件或游戏原始文件
+          required: true
+        - label: 我已确认日志中不包含个人信息、账号凭据或私有路径
+          required: true
