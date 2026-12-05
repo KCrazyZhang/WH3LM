@@ -37,3 +37,18 @@
 
 未执行（不在本机可行范围）：真实大型 MOD 库全量扫描（会写入用户扫描缓存）、游戏内加载与优先级验证。
 V0.6.3 → V0.6.4 的真实应用内升级在发布后单独补测。
+
+## 发布后核验（V0.6.4 Release）
+
+- ✅ Release `v0.6.4`：`draft=false`、`prerelease=true`、6 个资产齐全；`WH3LM_V0.6.4_Windows_x64.exe`
+  26,101,557 字节，SHA256 `ed162607ebe1596e9f33a332650c2e9b7b52c4ed3950f85947e9a8a7dc8e06a9`。
+- ✅ 三方一致：Release API `digest` = `SHA256SUMS.txt` = `update/update-manifest.json` 的 `download.sha256`。
+- ✅ Actions 发布任务（run 47552436122）全绿，并在 Release 发布后自动提交更新清单（`91cb2dd`，带 `[skip ci]`），
+  `beta` 槽位为 `0.6.4`。
+- ✅ 真实客户端检查：`UpdateService('0.6.3').check()` 返回
+  `source=manifest, channel=beta, tag=v0.6.4, size=26101557`，SHA256 与清单一致。
+- ✅ 用发布版 EXE 重跑更新 helper 四用例：替换 + 就绪握手（`ready=0.6.4`、`.bak` 保留）、BOM 清单、
+  哈希不符拒绝（原 EXE 未动）、启动失败自动回滚；用户 `preferences.json` 未变。
+- ⚠️ `raw.githubusercontent.com` 对更新清单有 5 分钟 CDN 缓存（`Cache-Control: max-age=300`）：
+  发布后立即检查可能仍命中旧清单；本次实测在缓存过期后恢复正常。自动检查为 24 小时一次，不受影响。
+- ⚠️ 当前仅 `beta` 槽位有内容；`stable` 槽位要等第一个非 Pre-release 发布。
