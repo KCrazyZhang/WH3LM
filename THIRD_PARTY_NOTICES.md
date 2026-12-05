@@ -25,7 +25,14 @@ WH3LM 自身代码采用 MIT License（见 [`LICENSE`](LICENSE)），版权归 K
 其余前端布局、样式、桥接层与后端模块均为 WH3LM 的独立实现，未复制 Wyccc 的完整 Vue 应用。
 WH3LM 在运行时**不会**写入 Wyccc 的任何文件。
 
-### 2. Shazbot WH3 Mod Manager
+### 2. Wyccc 的更新机制（设计参考，未复制代码）
+
+- 参考文件：`backend/update_service.py`、`packaging/update-manifest.json`、`scripts/package_release.ps1`
+- WH3LM 的 `updater.py` 参考其「独立更新清单 + stable/beta 渠道 + 多镜像回退」设计，
+  重新实现为使用自身暂存目录、就绪握手与备份保留策略的版本（对比见 `docs/UPDATER.md`）。
+- 未复制其源代码；对方仍为 MIT License，© Wyccc，全文见 [`LICENSE-Wyccc.txt`](LICENSE-Wyccc.txt)。
+
+### 3. Shazbot WH3 Mod Manager
 
 - 项目：<https://github.com/shazbot/wh3-mod-manager>
 - 参考版本：v2.16.14

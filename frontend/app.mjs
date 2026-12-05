@@ -39,7 +39,7 @@ async function refreshUpdate(){
   if(demo){if(updatePanel?.isConnected)updatePanel.textContent='V0.6.3 · 网页预览不联网、不安装更新。';return}
   try{let u=await call('update_status');$('updateNotice').hidden=!u.release||!['available','ready','downloading'].includes(u.state);if(updatePanel?.isConnected){
     const p=updatePanel;p.replaceChildren();const line=t=>{let x=document.createElement('p');x.textContent=t;p.append(x)};
-    line('当前版本：V'+u.current);line('最新可用版本：'+(u.release?.tag||'—'));line('最后检查：'+(u.settings.last?new Date(u.settings.last*1000).toLocaleString():'尚未检查'));
+    line('当前版本：V'+u.current);line('最新可用版本：'+(u.release?.tag||'—'));line('最后检查：'+(u.settings.last?new Date(u.settings.last*1000).toLocaleString():'尚未检查'));if(u.release)line('更新源：'+(u.release.source==='manifest'?'更新清单（main 分支）':'GitHub Releases API')+' · 渠道 '+(u.release.channel==='stable'?'正式版':'Beta')+(u.release.published?' · '+u.release.published:''));
     const running=['checking','downloading','installing'].includes(u.state);
     for(const [k,label] of [['auto','启动时自动检查（24 小时一次）'],['beta','接收 Beta 预发布版本']]){let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=u.settings[k];c.disabled=running;c.onchange=async()=>{try{await call('update_configure',k==='auto'?c.checked:u.settings.auto,k==='beta'?c.checked:u.settings.beta);refreshUpdate()}catch(e){showError(e)}};l.append(c,' '+label);p.append(l)}
     line(({idle:'尚未检查',checking:'正在检查更新…',current:'当前渠道没有可用的新版本',available:'发现更新',downloading:'正在下载 '+Math.round(100*u.done/Math.max(1,u.total))+'%',ready:'下载完成，SHA256 已通过',installing:'正在退出并安装',error:'操作失败：'+u.error})[u.state]||u.state);

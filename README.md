@@ -64,13 +64,19 @@ WH3LM 是一款专为《全面战争：战锤 III》（Total War: WARHAMMER III�
 
 ### 应用内更新（V0.6.3 起）
 
+> 机制细节、与 Wyccc 更新器的对比见 [docs/UPDATER.md](docs/UPDATER.md)。
+
 打开「设置 → 版本更新」可以：
 
-- **检查更新**：读取本仓库的 GitHub Releases，按语义化版本比较，不会降级。
-- **渠道**：默认接收 Beta 预发布版本；可关闭以只收正式版。
+- **检查更新**：优先读取本仓库 `main` 分支上的 `update/update-manifest.json`
+  （由 GitHub Actions 在 Release 资产全部上传并校验后才生成），失败时回退到 GitHub Releases API，
+  按语义化版本比较，不会降级。
+- **渠道**：`stable`（正式版）与 `beta`（预发布）分开记录，默认接收 Beta；关闭后只认正式版。
+  当前所有发布都是 Pre-release，因此只会进入 Beta 通道。
 - **启动时检查**：24 小时最多一次，可关闭；「忽略此版本」会跳过当前提示的版本。
-- **下载**：只从本仓库 Release 的固定地址下载 `WH3LM_V<版本>_Windows_x64.exe`，
-  并校验同一 Release 中 `SHA256SUMS.txt` 的哈希（若 GitHub API 提供 digest 也会一并比对）。
+- **下载**：只从本仓库 Release 的固定地址下载 `WH3LM_V<版本>_Windows_x64.exe`。
+  更新清单的 `sha256`、同一 Release 的 `SHA256SUMS.txt`、GitHub API 的 `digest` 三者必须一致；
+  下载后再校验文件大小与 `MZ`/`PE` 文件头，安装前对暂存文件**再次**做 SHA256 校验。
 - **安装**：仅在**单文件 EXE** 上可用。确认后程序退出，由临时副本完成替换并重启新版本；
   旧 EXE 会保留为 `WH3LM.exe.<token>.bak`，方便手动回滚。
 

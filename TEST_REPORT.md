@@ -15,15 +15,18 @@ node --check frontend/app.mjs
 
 | 项目 | 结果 |
 | --- | --- |
-| Python 测试数量 | **107**（V0.6.2 的 91 项 + 更新器 16 项） |
-| 通过 | **107** |
+| Python 测试数量 | **114**（V0.6.2 的 91 项 + 更新器 23 项） |
+| 通过 | **114** |
 | 失败 / 错误 / 跳过 | 0 / 0 / 0 |
 | 退出码 | 0 |
 | 前端 JS 语法 | `app.mjs`、`workshopBbcode.mjs`、`demo.mjs` 均通过 `node --check` |
 
-更新器专项测试（`test_updater.py`）覆盖：语义化版本比较（含 `-rc.N`）、正式/Beta 渠道过滤、忽略版本、
-草稿与非 GitHub 资产拒绝、禁止降级、`SHA256SUMS.txt` 解析、HTTPS/域名白名单、哈希不符拒绝替换、
-启动失败回滚、下载重试（连接被重置）、流被截断后重试、**UTF-8 BOM 兼容**、写回不带 BOM。
+更新器专项测试（`test_updater.py`，23 项）覆盖：语义化版本比较（含 `-rc.N`）、正式/Beta 渠道过滤、
+忽略版本、草稿与非 GitHub 资产拒绝、禁止降级、`SHA256SUMS.txt` 解析、HTTPS/域名白名单、
+哈希不符拒绝替换、启动失败回滚、下载重试（连接被重置）、流被截断后重试、**UTF-8 BOM 兼容**、
+写回不带 BOM、更新清单解析与拒绝（错误 app / schema / sha / size / 文件名）、stable 与 beta 渠道选择、
+Gitee 镜像「已声明但未启用」、清单哈希与 `SHA256SUMS.txt` 交叉校验、镜像地址回退、
+`MZ`+`PE` 文件头检查、含中文与空格的路径下替换失败回滚。
 
 ## 2. 更新器实机测试（Windows）
 
@@ -79,6 +82,9 @@ node --check frontend/app.mjs
 - ✅ 版本一致性：`web_backend.VERSION='0.6.3'`、`frontend/index.html` 标题、`CHANGELOG.md` 标题一致。
 - ✅ `Build_Windows_EXE.bat` 单文件构建成功（25,164,335 字节）。
 - ✅ GitHub Actions 改为草稿优先发布（见 CHANGELOG），本次由 Actions 构建并发布 v0.6.3。
+- ✅ 发布成功后由 Actions 生成 `update/update-manifest.json`（只写 `beta` 槽位，因为本轮为 Pre-release），
+  并提交到 `main`；客户端优先读取该清单，失败时回退 Releases API。
+- ✅ `docs/UPDATER.md` 记录了与 Wyccc 更新器在版本发现、下载、校验、替换、重启、回滚六个维度的对比。
 
 ## 4. 未验证 / 待实机验证
 

@@ -10,8 +10,13 @@
 
 - **应用内版本更新**（设置 → 版本更新）：
   - 手动检查，以及启动时自动检查（24 小时一次，可关闭）；正式 / Beta 渠道可切换，可忽略指定版本。
-  - 只从本仓库 Release 的固定地址下载 `WH3LM_V<版本>_Windows_x64.exe`，校验同一 Release 的
-    `SHA256SUMS.txt`；GitHub API 提供 `digest` 时一并比对。拒绝非 GitHub 域名、拒绝降级。
+  - **独立更新清单** `update/update-manifest.json`：`main` 分支上由 GitHub Actions 在 Release
+    发布且 6 个资产全部校验通过后自动生成并提交，按 `stable` / `beta` 两个渠道分别记录版本、
+    SHA256、大小、下载地址与更新日志；客户端优先读清单，失败时回退 GitHub Releases API。
+  - 只从本仓库 Release 的固定地址下载 `WH3LM_V<版本>_Windows_x64.exe`；清单 `sha256`、
+    同一 Release 的 `SHA256SUMS.txt`、GitHub API 的 `digest` 必须三者一致。拒绝非 GitHub 域名、拒绝降级。
+  - 下载后校验文件大小与 `MZ` + `PE\0\0` 文件头，安装前对暂存文件再次做 SHA256 校验。
+  - 下载地址支持多镜像顺序回退：当前只启用 GitHub，`gitee` 字段与代码路径已预留但不在白名单内。
   - 仅**单文件 Windows EXE** 支持原位安装：用户确认 → 旧进程退出 → 临时副本完成替换 →
     启动新版本并由新进程回报界面已就绪 → 旧 EXE 保留为 `.bak` 备份。
   - 下载不完整 / 哈希不符 / 不是 PE 文件时拒绝安装；已替换但新程序未确认启动时**不强制结束**，
@@ -19,8 +24,9 @@
 - **一键发布脚本** `Publish_GitHub_Release.bat`（调用 `publish_release.py`）：检查干净 `main`、`origin`
   是否正式仓库、`VERSION` 与 `CHANGELOG.md` 标题是否一致、Tag 是否已被占用、本地是否包含远程 `main`，
   运行完整测试后要求手动输入版本号确认，最后用 `git push --atomic` 同时推送提交与 Tag。禁止强推。
-- 新增 `test_updater.py`（10 项）：版本比较、渠道过滤、忽略版本、草稿/非 GitHub 资产、禁止降级、
-  校验文件解析、哈希不符拒绝、启动失败回滚。
+- 新增 `test_updater.py`（23 项）：版本比较、渠道过滤、忽略版本、草稿/非 GitHub 资产、禁止降级、
+  校验文件解析、哈希不符拒绝、启动失败回滚、下载重试与断流、UTF-8 BOM 兼容、更新清单解析与校验、
+  stable/beta 渠道选择、Gitee 镜像预留、清单与 SHA256SUMS 交叉校验、镜像回退、PE 文件头、中文路径回滚。
 
 ### 变更
 
@@ -29,6 +35,7 @@
   校验 6 个资产的名称与大小 → 才取消草稿并标记 Pre-release。已完整发布的同名 Tag 会被**跳过而不是覆盖**，
   已发布但资产不全的 Tag 会让流程失败并提示人工处理。
 - 版本号统一为 `0.6.3`（后端 `VERSION`、前端标题、发布说明一致）。
+- 「版本更新」页显示本次信息的来源（更新清单 / Releases API）、渠道与发布时间。
 
 ### 修复
 

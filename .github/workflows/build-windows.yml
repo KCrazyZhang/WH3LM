@@ -207,6 +207,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Full history so the manifest commit can be pushed back to main.
+          fetch-depth: 0
 
       - name: Download build artifacts
         uses: actions/download-artifact@v4
@@ -231,7 +234,7 @@ jobs:
           $view = gh release view $tag --json isDraft,assets 2>$null
           if ($LASTEXITCODE -ne 0) { $exists = $false }
           if (-not $exists) {
-            Write-Host "no release yet for $tag: will create a draft and upload assets"
+            Write-Host "no release yet for ${tag}: will create a draft and upload assets"
             "proceed=true"  | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
             "draft=true"    | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
             exit 0
@@ -335,6 +338,60 @@ jobs:
           if ($final.isDraft) { throw "release is still a draft after publishing" }
           if (-not $final.isPrerelease) { throw "release is not marked as pre-release" }
           Write-Host "published: $($final.url)  assets=$($final.assets.Count)"
+
+      - name: Update release manifest
+        if: steps.state.outputs.proceed == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          $tag = "v$($env:VERSION)"
+          $exeName = "WH3LM_V$($env:VERSION)_Windows_x64.exe"
+          # Hash and size are taken from the assets that were just verified on the Release.
+          $line = Get-Content artifacts\SHA256SUMS.txt | Where-Object { $_ -match [regex]::Escape($exeName) }
+          if (-not $line) { throw "SHA256SUMS.txt has no line for $exeName" }
+          $sha = (($line -split '\s+')[0]).ToLower()
+          $size = (Get-Item (Join-Path artifacts $exeName)).Length
+          $rel = gh release view $tag --json isPrerelease,publishedAt,body | ConvertFrom-Json
+          $channel = if ($env:VERSION -match '-' -or $rel.isPrerelease) { 'beta' } else { 'stable' }
+          $url = "https://github.com/KCrazyZhang/WH3LM/releases/download/$tag/$exeName"
+          $changelog = (($rel.body -split "`r?`n") | Where-Object { $_ -notmatch '^<!--' } | Select-Object -First 80) -join "`n"
+
+          git fetch --quiet origin main
+          git checkout --quiet -B manifest origin/main
+          $path = 'update/update-manifest.json'
+          if (Test-Path $path) { $doc = Get-Content $path -Raw | ConvertFrom-Json -AsHashtable }
+          else { $doc = @{ schema_version = 1; app = 'WH3LM'; channels = @{} } }
+          $doc['schema_version'] = 1
+          $doc['app'] = 'WH3LM'
+          if (-not ($doc['channels'] -is [System.Collections.IDictionary])) { $doc['channels'] = @{} }
+          $doc['channels'][$channel] = [ordered]@{
+            version      = $env:VERSION
+            published_at = $rel.publishedAt
+            changelog    = $changelog
+            download     = [ordered]@{
+              url      = $url
+              mirrors  = [ordered]@{ github = $url; gitee = '' }
+              filename = $exeName
+              sha256   = $sha
+              size     = $size
+            }
+          }
+          New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
+          [IO.File]::WriteAllText($path, ($doc | ConvertTo-Json -Depth 10), (New-Object System.Text.UTF8Encoding($false)))
+          Write-Host "manifest channel=$channel version=$($env:VERSION) sha=$sha size=$size"
+          Get-Content $path
+          git add $path
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit --quiet -m "chore: update release manifest for $tag [skip ci]"
+          if ($LASTEXITCODE -ne 0) { Write-Host "update-manifest.json already up to date"; exit 0 }
+          git push origin HEAD:main
+          if ($LASTEXITCODE -ne 0) {
+            git pull --rebase --quiet origin main
+            git push origin HEAD:main
+            if ($LASTEXITCODE -ne 0) { throw "failed to push update/update-manifest.json" }
+          }
+          Write-Host "update manifest published to main"
 
       - name: Skip notice
         if: steps.state.outputs.proceed == 'false'
