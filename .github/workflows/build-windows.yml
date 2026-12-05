@@ -165,25 +165,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "git archive failed" }
           Get-Item "artifacts\$prefix.zip" | Select-Object Name,Length | Format-Table | Out-String | Write-Host
 
-      - name: Generate SHA256 checksums
-        shell: pwsh
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          Push-Location artifacts
-          $files = Get-ChildItem -File | Where-Object { $_.Name -in @(
-            "WH3LM_V$($env:VERSION)_Windows_x64.zip",
-            "WH3LM_V$($env:VERSION)_Windows_x64.exe",
-            "WH3LM_V$($env:VERSION)_Windows_App_Source.zip",
-            'TEST_REPORT.md','CHANGELOG.md') }
-          $lines = foreach ($f in $files) {
-            $h = (Get-FileHash -Algorithm SHA256 -Path $f.FullName).Hash.ToLower()
-            "$h  $($f.Name)"
-          }
-          $lines | Set-Content -Path SHA256SUMS.txt -Encoding ascii
-          Get-Content SHA256SUMS.txt
-          Pop-Location
-
       - name: Collect release assets
         shell: pwsh
         env:
@@ -192,6 +173,20 @@ jobs:
           Copy-Item "dist\WH3LM.exe" "artifacts\WH3LM_V$($env:VERSION)_Windows_x64.exe"
           Copy-Item TEST_REPORT.md artifacts\
           Copy-Item CHANGELOG.md artifacts\
+
+      - name: Generate SHA256 checksums
+        shell: pwsh
+        run: |
+          Push-Location artifacts
+          # Checksum every released file (the list is generated after all assets exist).
+          $files = Get-ChildItem -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | Sort-Object Name
+          $lines = foreach ($f in $files) {
+            $h = (Get-FileHash -Algorithm SHA256 -Path $f.FullName).Hash.ToLower()
+            "$h  $($f.Name)"
+          }
+          $lines | Set-Content -Path SHA256SUMS.txt -Encoding ascii
+          Get-Content SHA256SUMS.txt
+          Pop-Location
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
