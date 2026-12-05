@@ -239,7 +239,11 @@ jobs:
             gh release edit $tag --title $title --notes-file release-notes.md
             if ($LASTEXITCODE -ne 0) { throw "gh release edit failed" }
           }
-          gh release upload $tag artifacts/* --clobber
+          # Pass explicit paths: `artifacts/*` is not expanded by native gh on Windows.
+          $files = Get-ChildItem -Path artifacts -File | Sort-Object Name | Select-Object -ExpandProperty FullName
+          if (-not $files) { throw "no release assets found in artifacts/" }
+          $files | ForEach-Object { Write-Host "uploading $_" }
+          gh release upload $tag @files --clobber
           if ($LASTEXITCODE -ne 0) { throw "gh release upload failed" }
 
       - name: Verify published assets
