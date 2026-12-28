@@ -3,18 +3,18 @@
   "app": "WH3LM",
   "channels": {
     "beta": {
-      "version": "0.7.0",
-      "published_at": "2026-12-28T10:15:29Z",
-      "changelog": "# WH3LM V0.7.0 — Public Beta\n\n> Windows x64 · 需要 Microsoft Edge WebView2 Runtime · 无需安装 Python\n> 这是测试版本（Pre-release），请先备份原有 MOD 配置并在测试播放集上验证。\n\n## 下载\n\n| 文件 | 说明 |\n| --- | --- |\n| `WH3LM_V0.7.0_Windows_x64.zip` | **普通玩家下载这个**：便携版，解压后双击 `WH3LM.exe` |\n| `WH3LM_V0.7.0_Windows_x64.exe` | 单文件 EXE（自行保证 WebView2 Runtime 已安装） |\n| `WH3LM_V0.7.0_Windows_App_Source.zip` | 完整源码包（前后端代码、脚本、测试、工作流） |\n| `SHA256SUMS.txt` | 上述文件的 SHA256 校验值 |\n| `TEST_REPORT.md` | 本版本测试报告与未验证项目 |\n| `CHANGELOG.md` | 更新日志 |\n\n校验方法（Windows PowerShell）：\n\n```powershell\nGet-FileHash .\\WH3LM_V0.7.0_Windows_x64.zip -Algorithm SHA256\n# 与 SHA256SUMS.txt 中对应行比对\n```\n\n## 更新内容\n\n- 修复 LOC 导出路径统一写入 `text/db` 的缺陷：按目标原 MOD 的实际 LOC 目录拆分；共享 KEY 跨目录时使用同一个胜出译文，保留原文未覆盖的行。\n- 新增可选的按播放集独立命名模式，支持当前播放集自定义名称标签、稳定 ID 区分、旧合集保留和启用提醒。固定命名模式仍为默认。\n- 扩展生成包识别与覆盖检查，阻止不同播放集的 WH3LM 合集被当成汉化来源。\n- 将后端和 WebView 导入纳入启动异常捕获，添加 `startup_error.log`、启动阶段记录、`--diagnose` 与 `Start_Diagnostics.bat`。\n- 保留原有用户配置、汉化优先级、源文件保护和自动更新功能；尚未在真实 WH3 对应 MOD 播放集中实测，建议先用测试播放集验证。\n\n## 注意事项\n\n- 本工具**不提供**任何第三方汉化补丁或游戏资源下载，只处理你本机已有的文件。\n- 生成报告中的“可考虑停用”清单需要**人工审核**，不要盲目批量禁用。\n- EXE 未做代码签名，Windows SmartScreen 可能提示；请用 `SHA256SUMS.txt` 自行校验，\n  不要为此关闭系统安全防护。\n- 已知限制与未实机验证项目见 [TEST_REPORT.md](https://github.com/KCrazyZhang/WH3LM/blob/v0.7.0/TEST_REPORT.md)。\n\n**完整变更历史**：[CHANGELOG.md](https://github.com/KCrazyZhang/WH3LM/blob/main/CHANGELOG.md)\n",
+      "version": "0.7.1",
+      "published_at": "2026-12-28T10:37:28Z",
+      "changelog": "# WH3LM V0.7.1 — Public Beta\n\n> Windows x64 · 需要 Microsoft Edge WebView2 Runtime · 无需安装 Python\n> 这是测试版本（Pre-release），请先备份原有 MOD 配置并在测试播放集上验证。\n\n## 下载\n\n| 文件 | 说明 |\n| --- | --- |\n| `WH3LM_V0.7.1_Windows_x64.zip` | **普通玩家下载这个**：便携版，解压后双击 `WH3LM_V0.7.1_Windows_x64.exe` |\n| `WH3LM_V0.7.1_Windows_x64.exe` | 单文件 EXE（自行保证 WebView2 Runtime 已安装） |\n| `WH3LM_V0.7.1_Windows_App_Source.zip` | 完整源码包（前后端代码、脚本、测试、工作流） |\n| `SHA256SUMS.txt` | 上述文件的 SHA256 校验值 |\n| `TEST_REPORT.md` | 本版本测试报告与未验证项目 |\n| `CHANGELOG.md` | 更新日志 |\n\n校验方法（Windows PowerShell）：\n\n```powershell\nGet-FileHash .\\WH3LM_V0.7.1_Windows_x64.zip -Algorithm SHA256\n# 与 SHA256SUMS.txt 中对应行比对\n```\n\n## 更新内容\n\n- 启动时每次后台检查，有新版主动弹出更新窗口（默认开启；可关闭或忽略版本）；无更新或网络不可用不打扰。\n- 更新窗口展示版本号、下载大小、更新日志及新文件名，支持下载校验、确认安装、自动重启。\n- 新 EXE 使用发布版本文件名；保留旧 EXE 的 .bak 备份，目标已存在则拒绝覆盖，失败保留或恢复原文件。\n- 兼容旧更新器首次升级时沿用旧版本化文件名的情况，下次正常启动自动纠正；已创建的快捷方式可能需要重新指向新 EXE。\n- 便携版内 EXE 使用版本化名称，诊断脚本自动识别唯一版本；前端版本号与后端同步。\n\n## 注意事项\n\n- 本工具**不提供**任何第三方汉化补丁或游戏资源下载，只处理你本机已有的文件。\n- 生成报告中的“可考虑停用”清单需要**人工审核**，不要盲目批量禁用。\n- EXE 未做代码签名，Windows SmartScreen 可能提示；请用 `SHA256SUMS.txt` 自行校验，\n  不要为此关闭系统安全防护。\n- 已知限制与未实机验证项目见 [TEST_REPORT.md](https://github.com/KCrazyZhang/WH3LM/blob/v0.7.1/TEST_REPORT.md)。\n\n**完整变更历史**：[CHANGELOG.md](https://github.com/KCrazyZhang/WH3LM/blob/main/CHANGELOG.md)\n",
       "download": {
-        "url": "https://github.com/KCrazyZhang/WH3LM/releases/download/v0.7.0/WH3LM_V0.7.0_Windows_x64.exe",
+        "url": "https://github.com/KCrazyZhang/WH3LM/releases/download/v0.7.1/WH3LM_V0.7.1_Windows_x64.exe",
         "mirrors": {
-          "github": "https://github.com/KCrazyZhang/WH3LM/releases/download/v0.7.0/WH3LM_V0.7.0_Windows_x64.exe",
+          "github": "https://github.com/KCrazyZhang/WH3LM/releases/download/v0.7.1/WH3LM_V0.7.1_Windows_x64.exe",
           "gitee": ""
         },
-        "filename": "WH3LM_V0.7.0_Windows_x64.exe",
-        "sha256": "e65a62b4eb3d16de40279c71d3c16cca77f0989a584ce715093bd97c9542e011",
-        "size": 26111501
+        "filename": "WH3LM_V0.7.1_Windows_x64.exe",
+        "sha256": "862b00bf6d2a24640850e463f528a73e1319f71aaaf0048b9ce961eb12c65410",
+        "size": 26113802
       }
     }
   }
