@@ -11,7 +11,7 @@ class Child:
 class UpdateFixture(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
-        self.root=Path(self.tmp.name)
+        self.root=Path(self.tmp.name).resolve()
         self.stage=patch.object(updater,'stage_root',return_value=self.root);self.stage.start();self.addCleanup(self.stage.stop)
     def wait(self,svc):
         until=time.monotonic()+3
