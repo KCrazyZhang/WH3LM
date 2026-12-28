@@ -8,7 +8,7 @@ import engine, generator, collection, deployment, manual, resources, report_deta
 from cache import Preferences, data_dir, ScanCache
 from main import default_data
 
-VERSION='0.7.0'
+VERSION='0.7.1'
 
 def endpoint(fn):
     @wraps(fn)
@@ -67,7 +67,8 @@ class API:
         self._idle()
         if not self.window or not updater.onefile():raise ValueError('仅单文件 Windows EXE 支持安装')
         if self.updates.snapshot()['state']!='ready':raise ValueError('请先完成下载和校验')
-        if not self.window.create_confirmation_dialog('WH3LM 更新','确认退出应用、备份旧 EXE 并安装已校验的新版本？'):return False
+        name=self.updates.snapshot()['release']['name']
+        if not self.window.create_confirmation_dialog('WH3LM 更新','确认退出应用、备份旧 EXE 并安装已校验的新版本？\n新文件名：'+name):return False
         self.updates.install();self.busy=True
         threading.Thread(target=self.window.destroy,daemon=True).start();return True
     @endpoint

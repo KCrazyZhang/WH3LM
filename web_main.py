@@ -7,7 +7,7 @@ import tempfile
 import threading
 import traceback
 
-VERSION='0.7.0'
+VERSION='0.7.1'
 
 def _log_path():
     for base in (Path(os.environ.get('LOCALAPPDATA') or Path.home()/'.cache')/'WH3LM'/'logs', Path(tempfile.gettempdir())/'WH3LM'/'logs'):
@@ -58,6 +58,12 @@ def main():
     if '--diagnose' in sys.argv:
         _log('Diagnostic import check completed; WebView2 rendering not tested.')
         return 0
+    try:
+        if updater.migrate_legacy_filename(VERSION):
+            _log('Correcting outdated EXE version filename; updater will restart')
+            return 0
+    except Exception as exc:
+        _log('Filename correction unavailable; continuing normally: '+str(exc))
     _log('Initializing backend')
     api=API()
     _log('Creating window')

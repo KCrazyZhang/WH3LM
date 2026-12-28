@@ -1,6 +1,6 @@
 # KCrazyZ的汉化MOD管理器 / WH3LM
 
-**Warhammer III Localization Manager** · 当前版本 **V0.7.0 (Public Beta / Pre-release)**
+**Warhammer III Localization Manager** · 当前版本 **V0.7.1 (Public Beta / Pre-release)**
 
 [English README](README_EN.md) · [更新日志](CHANGELOG.md) · [测试报告](TEST_REPORT.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
 
@@ -39,6 +39,12 @@ WH3LM 是一款专为《全面战争：战锤 III》（Total War: WARHAMMER III�
 | 应用内更新（V0.6.3+） | 从 GitHub Release 检测新版本、下载单文件 EXE、`SHA256` 校验、确认后替换并重启，失败自动回滚 |
 | 安全边界 | 创意工坊简介按纯文本 / 受限富文本渲染，不可信 HTML 无法调用本地文件接口 |
 
+## V0.7.1：启动更新提醒与版本文件名
+
+- 每次打开应用时后台检查（默认开启），有更新时自动弹出独立窗口，展示版本、说明与下载/安装按钮；离线或已是最新版本不打扰。可稍后、忽略版本或关闭自动检查。
+- 安装后使用发布资产的版本化名称，旧 EXE 保留为 .bak；若目标版本文件已存在则拒绝覆盖，不修改个人设置或其他程序。
+- V0.7.0 及更早版本在第一次升级时仍由旧更新器完成替换；若沿用过时的官方版本化文件名，下次正常启动 V0.7.1 会自动纠正并重启。也可直接下载新版 EXE；手动创建的快捷方式可能需要重新指向新文件名。
+
 ## V0.7.0：兼容性测试版
 
 - LOC 输出不再统一放进 `text/db`。按活动原 MOD 英文 KEY 的实际内部目录分组，包括 `text/`、`text/db/` 和更深子目录；额外 KEY 跟随所选汉化来源目录。不覆盖原文件的 basename，因此不会整张替换未翻译的原表。
@@ -51,14 +57,14 @@ WH3LM 是一款专为《全面战争：战锤 III》（Total War: WARHAMMER III�
 - Windows 10 / Windows 11 **x64**
 - **Microsoft Edge WebView2 Runtime**（Windows 11 通常已内置；Windows 10 若缺少请从微软官网安装）
 - 已安装《全面战争：战锤 III》
-- 使用发布包中的 `WH3LM.exe` 时**无需安装 Python**
+- 使用发布包中的 `WH3LM_V0.7.1_Windows_x64.exe` 时**无需安装 Python**
 
 ## 安装与使用
 
 1. 前往本仓库的 **Releases** 页面。
-2. 下载 `WH3LM_V0.7.0_Windows_x64.zip`（便携版），并核对 `SHA256SUMS.txt`。
+2. 下载 `WH3LM_V0.7.1_Windows_x64.zip`（便携版），并核对 `SHA256SUMS.txt`。
 3. 解压到任意目录（**支持中文路径和中文用户名**，但请勿直接在压缩包内运行）。
-4. 双击 `WH3LM.exe`。
+4. 双击 `WH3LM_V0.7.1_Windows_x64.exe`。
 5. 打开「设置」，选择播放集来源（Wyccc / WHMM / 官方），并核对：
    - 对应管理器的配置路径；
    - **游戏目录**（包含 `Warhammer3.exe`）；
@@ -82,12 +88,12 @@ WH3LM 是一款专为《全面战争：战锤 III》（Total War: WARHAMMER III�
   按语义化版本比较，不会降级。
 - **渠道**：`stable`（正式版）与 `beta`（预发布）分开记录，默认接收 Beta；关闭后只认正式版。
   当前所有发布都是 Pre-release，因此只会进入 Beta 通道。
-- **启动时检查**：24 小时最多一次，可关闭；「忽略此版本」会跳过当前提示的版本。
+- **启动时检查**：每次启动后台检查，有新版时主动弹出窗口；可关闭，「忽略此版本」会跳过指定版本。
 - **下载**：只从本仓库 Release 的固定地址下载 `WH3LM_V<版本>_Windows_x64.exe`。
   更新清单的 `sha256`、同一 Release 的 `SHA256SUMS.txt`、GitHub API 的 `digest` 三者必须一致；
   下载后再校验文件大小与 `MZ`/`PE` 文件头，安装前对暂存文件**再次**做 SHA256 校验。
 - **安装**：仅在**单文件 EXE** 上可用。确认后程序退出，由临时副本完成替换并重启新版本；
-  旧 EXE 会保留为 `WH3LM.exe.<token>.bak`，方便手动回滚。
+  新 EXE 使用对应版本的文件名，不覆盖已有同名文件；旧 EXE 保留为 `<旧文件名>.exe.<token>.bak`，方便手动回滚。
 
 注意：
 
@@ -160,7 +166,7 @@ A：扫描与生成完全在本地进行。联网只发生在两处：渲染创�
 以及「版本更新」检查/下载（可关闭启动时自动检查）。除此之外不会向任何服务器上传你的数据。
 
 **Q：应用内更新失败 / 新版本打不开怎么办？**
-A：旧 EXE 会保留在原目录，文件名为 `WH3LM.exe.<token>.bak`。退出程序后把 `.bak` 改回 `WH3LM.exe`
+A：旧 EXE 会保留在原目录，文件名为 `<旧文件名>.exe.<token>.bak`。退出程序后将备份改回原来的 EXE 文件名
 即可恢复；也可以重新从 Releases 下载完整便携包覆盖。
 
 **Q：能自动帮我停用旧的汉化补丁吗？**

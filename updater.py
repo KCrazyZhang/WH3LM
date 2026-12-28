@@ -28,6 +28,7 @@ LIMIT=150*1024*1024
 TAG=re.compile(r'v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(alpha|beta|rc)\.(0|[1-9]\d*))?\Z')
 TOKEN=re.compile(r'[0-9a-f]{32}\Z')
 SHA=re.compile(r'[0-9a-f]{64}\Z')
+EXE_NAME=re.compile(r'WH3LM_V(.+)_Windows_x64\.exe\Z',re.I)
 
 def version(tag):
     m=TAG.fullmatch(tag if tag.startswith('v') else 'v'+tag)
@@ -36,6 +37,23 @@ def version(tag):
 
 def channel_of(tag):
     return 'stable' if TAG.fullmatch(tag) and '-' not in tag else 'beta'
+
+def release_name(tag):
+    version(tag)
+    return 'WH3LM_V'+tag.removeprefix('v')+'_Windows_x64.exe'
+
+def destination_for(target,tag):
+    return Path(target).with_name(release_name(tag))
+
+def occupied(path):
+    return path.exists() or path.is_symlink()
+
+def move_exclusive(src,dst):
+    """Publish without replacing any existing file (including a symlink)."""
+    if os.name=='nt':src.rename(dst)
+    else:
+        os.link(src,dst)
+        src.unlink()
 
 def allowed(url):
     u=urlsplit(url)
@@ -137,7 +155,7 @@ def stage_root():return data_dir()/'updates'
 def onefile():
     return sys.platform=='win32' and getattr(sys,'frozen',False) and Path(getattr(sys,'_MEIPASS','')).name.startswith('_MEI') and Path(sys.executable).suffix.lower()=='.exe'
 def reset_env():
-    env=os.environ.copy();env.pop('WH3LM_UPDATE_READY',None);env['PYINSTALLER_RESET_ENVIRONMENT']='1';return env
+    env=os.environ.copy();env.pop('WH3LM_UPDATE_READY',None);env.pop('WH3LM_SKIP_RENAME',None);env['PYINSTALLER_RESET_ENVIRONMENT']='1';return env
 
 def load_json(path):
     """Read a JSON file written by any tool: UTF-8 with or without a BOM."""
@@ -175,6 +193,7 @@ def download_file(url,dest,size,expected,report=lambda n:None,attempts=3):
 class UpdateService:
     def __init__(self,current):
         self.current=current;self.lock=threading.RLock();self.path=stage_root()/'settings.json';self.info=None;self.token=None;self.state='idle';self.error='';self.done=0;self.total=0;self.published=None
+        self.auto_checked=False
         self.settings=dict(auto=True,beta=True,ignored='',last=0)
         try:
             d=load_json(self.path)
@@ -201,7 +220,8 @@ class UpdateService:
     def check(self,manual=True):
         with self.lock:
             if self.state in ('checking','downloading','installing','ready'):return self.snapshot()
-            if not manual and (not self.settings['auto'] or time.time()-self.settings['last']<86400):return self.snapshot()
+            if not manual and (not self.settings['auto'] or self.auto_checked):return self.snapshot()
+            self.auto_checked=True
             self.settings['last']=int(time.time());save_json(self.path,self.settings);self.state='checking';self.error='';self.info=None;beta=self.settings['beta'];ignored='' if manual else self.settings['ignored']
         def run():
             try:
@@ -267,17 +287,44 @@ class UpdateService:
             if not exe_ok(folder/'new.exe'):raise ValueError('安装前校验失败：不是有效的 Windows 可执行文件')
             if sha(folder/'new.exe')!=manifest['sha']:raise ValueError('安装前校验失败：SHA256 不一致')
             if manifest['size'] and (folder/'new.exe').stat().st_size!=manifest['size']:raise ValueError('安装前校验失败：文件大小不一致')
-            manifest.update(target=str(target),pid=os.getpid(),oldsha=sha(target));save_json(folder/'manifest.json',manifest)
-            helper=folder/'helper.exe';shutil.copy2(target,helper)
-            subprocess.Popen([str(helper),'--wh3lm-update-helper',self.token],cwd=str(folder),env=reset_env(),creationflags=getattr(subprocess,'CREATE_NEW_PROCESS_GROUP',0))
+            start_helper(folder,target,manifest,self.token)
             self.state='installing';return True
+
+def start_helper(folder,target,manifest,token):
+    destination=destination_for(target,manifest['tag'])
+    if destination!=target and occupied(destination):
+        raise FileExistsError('新版本文件已存在，请先移走或手动启动：'+str(destination))
+    manifest.update(target=str(target),destination=str(destination),pid=os.getpid(),oldsha=sha(target))
+    save_json(folder/'manifest.json',manifest)
+    helper=folder/'helper.exe';shutil.copy2(target,helper)
+    subprocess.Popen([str(helper),'--wh3lm-update-helper',token],cwd=str(folder),env=reset_env(),creationflags=getattr(subprocess,'CREATE_NEW_PROCESS_GROUP',0))
+
+def migrate_legacy_filename(current):
+    """Correct stale official version names on a normal launch, not during a legacy handshake."""
+    if not onefile() or os.environ.get('WH3LM_UPDATE_READY') or os.environ.get('WH3LM_SKIP_RENAME'):return False
+    target=Path(sys.executable).resolve()
+    m=EXE_NAME.fullmatch(target.name)
+    if not m:return False
+    try:version(m.group(1))
+    except ValueError:return False
+    destination=destination_for(target,current)
+    if destination==target or occupied(destination):return False
+    token=uuid.uuid4().hex;folder=stage_root()/token
+    try:
+        folder.mkdir(parents=True,exist_ok=False)
+        new=folder/'new.exe';shutil.copy2(target,new)
+        start_helper(folder,target,dict(tag='v'+current,sha=sha(new),size=new.stat().st_size,source='filename-migration'),token)
+        return True
+    except Exception:
+        shutil.rmtree(folder,ignore_errors=True)
+        raise
 
 def mark_ready(current):
     token=os.environ.get('WH3LM_UPDATE_READY','')
     if TOKEN.fullmatch(token):
         folder=stage_root()/token
         m=load_json(folder/'manifest.json')
-        if version(current)==version(m['tag']) and Path(sys.executable).resolve()==Path(m['target']).resolve():
+        if version(current)==version(m['tag']) and Path(sys.executable).resolve()==Path(m.get('destination',m['target'])).resolve():
             (folder/'ready').write_text(current,encoding='utf-8')
 
 def wait_parent(pid):
@@ -292,24 +339,29 @@ def wait_parent(pid):
         if k.WaitForSingleObject(h,60000)!=0:raise TimeoutError('旧应用未退出')
     finally:k.CloseHandle(h)
 
-def replace_and_launch(target,new,backup,expected,token,launch=subprocess.Popen,timeout=75):
+def replace_and_launch(target,new,backup,expected,token,launch=subprocess.Popen,timeout=75,destination=None):
     """Keep backup on failure; confirm new frontend started before removing old EXE."""
     target,new,backup=map(Path,(target,new,backup));folder=stage_root()/token
-    pending=target.with_name(target.name+'.'+token+'.pending');child=None;swapped=False
+    destination=Path(destination) if destination is not None else target
+    if destination.parent!=target.parent or (destination!=target and occupied(destination)):
+        raise FileExistsError('新版本目标已存在或不在原目录：'+str(destination))
+    pending=destination.with_name(destination.name+'.'+token+'.pending');child=None;swapped=False;installed=False;created_pending=False
     try:
-        with pending.open('xb') as out,new.open('rb') as src:shutil.copyfileobj(src,out)
+        with pending.open('xb') as out:
+            created_pending=True
+            with new.open('rb') as src:shutil.copyfileobj(src,out)
         if sha(pending)!=expected:raise ValueError('安装文件校验失败')
         if not exe_ok(pending):raise ValueError('安装文件不是有效的 Windows 可执行文件')
-        if backup.exists():raise FileExistsError(str(backup))
+        if occupied(backup):raise FileExistsError(str(backup))
         deadline=time.monotonic()+20
         while True:
-            try:target.replace(backup);break
+            try:move_exclusive(target,backup);break
             except PermissionError:
                 if time.monotonic()>=deadline:raise
                 time.sleep(.5)
-        swapped=True;pending.replace(target)
+        swapped=True;move_exclusive(pending,destination);installed=True
         env=reset_env();env['WH3LM_UPDATE_READY']=token
-        child=launch([str(target)],cwd=str(target.parent),env=env)
+        child=launch([str(destination)],cwd=str(destination.parent),env=env)
         end=time.monotonic()+timeout
         while time.monotonic()<end:
             if (folder/'ready').is_file() and child.poll() is None:return True
@@ -322,10 +374,16 @@ def replace_and_launch(target,new,backup,expected,token,launch=subprocess.Popen,
             # Keep the previous executable intact for manual rollback after the user exits.
             raise RuntimeError('新程序仍在运行但未确认启动；请退出后使用 .bak 备份手动恢复')
         if swapped:
-            backup.replace(target)
-            launch([str(target)],cwd=str(target.parent),env=reset_env())
+            if installed and occupied(destination):
+                if destination.is_symlink() or sha(destination)!=expected:
+                    raise RuntimeError('新文件已被更改，保留旧文件备份以供手动恢复')
+                destination.unlink()
+            move_exclusive(backup,target)
+            env=reset_env();env['WH3LM_SKIP_RENAME']='1'
+            launch([str(target)],cwd=str(target.parent),env=env)
         raise
-    finally:pending.unlink(missing_ok=True)
+    finally:
+        if created_pending:pending.unlink(missing_ok=True)
 
 def helper_main(token):
     if sys.platform!='win32' or not TOKEN.fullmatch(token):return 2
@@ -334,7 +392,9 @@ def helper_main(token):
         if Path(sys.executable).resolve()!=(folder/'helper.exe').resolve():raise ValueError('更新进程路径无效')
         m=load_json(folder/'manifest.json');target=Path(m['target']);new=folder/'new.exe'
         if not target.is_absolute() or target.suffix.lower()!='.exe' or target.is_symlink() or sha(target)!=m['oldsha'] or sha(Path(sys.executable))!=m['oldsha'] or sha(new)!=m['sha']:raise ValueError('更新文件或目标无效')
-        wait_parent(int(m['pid']));backup=target.with_name(target.name+'.'+token+'.bak');replace_and_launch(target,new,backup,m['sha'],token)
+        destination=destination_for(target,m['tag'])
+        if Path(m['destination'])!=destination:raise ValueError('新版本目标文件名无效')
+        wait_parent(int(m['pid']));backup=target.with_name(target.name+'.'+token+'.bak');replace_and_launch(target,new,backup,m['sha'],token,destination=destination)
         # Retain the previous EXE for manual rollback, even after successful startup.
         return 0
     except Exception as e:

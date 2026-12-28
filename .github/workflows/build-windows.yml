@@ -73,6 +73,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "frontend syntax check failed" }
           node test_workshop_bbcode.mjs
           if ($LASTEXITCODE -ne 0) { throw "BBCode tests failed" }
+          node test_update_prompt.mjs
+          if ($LASTEXITCODE -ne 0) { throw "update prompt tests failed" }
 
       - name: Upload test log
         if: always()
@@ -144,6 +146,8 @@ jobs:
           # The bundled frontend must be present inside the build.
           $manifest = Get-ChildItem -Recurse -File dist | Select-Object -ExpandProperty Name
           foreach ($need in @('WH3LM.exe')) { if ($manifest -notcontains $need) { throw "build output missing $need" } }
+          $diagnostic = Start-Process -FilePath (Resolve-Path $exe).Path -ArgumentList '--diagnose' -Wait -PassThru
+          if ($diagnostic.ExitCode -ne 0) { throw "EXE diagnostics failed (exit $($diagnostic.ExitCode))" }
 
       - name: Assemble portable package
         shell: pwsh
@@ -152,7 +156,7 @@ jobs:
         run: |
           $stage = "artifacts\WH3LM_V${env:VERSION}_Windows_x64"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item "dist\WH3LM.exe" $stage
+          Copy-Item "dist\WH3LM.exe" (Join-Path $stage "WH3LM_V${env:VERSION}_Windows_x64.exe")
           foreach ($doc in @('README.md','README_EN.md','LICENSE','LICENSE-Wyccc.txt','THIRD_PARTY_NOTICES.md','CHANGELOG.md','Start_Diagnostics.bat','TEST_REPORT.md')) {
             if (Test-Path $doc) { Copy-Item $doc $stage }
           }
@@ -160,7 +164,7 @@ jobs:
           Set-Content -Path (Join-Path $stage '运行说明.txt') -Encoding utf8 -Value @"
           WH3LM V$env:VERSION — Windows x64 便携版
           1. 解压到任意目录（支持中文路径）。
-          2. 双击 WH3LM.exe。
+          2. 双击 WH3LM_V${env:VERSION}_Windows_x64.exe。
           3. 需要 Microsoft Edge WebView2 Runtime（Windows 11 通常已内置）。
           4. 配置保存在 %LOCALAPPDATA%\WH3LM，不会写入本程序目录。
           校验：请与 SHA256SUMS.txt 中的 WH3LM_V${env:VERSION}_Windows_x64.zip 值比对。

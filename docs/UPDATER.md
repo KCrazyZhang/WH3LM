@@ -1,5 +1,7 @@
 # WH3LM 更新器设计说明（V0.6.3）
 
+> V0.7.1 补充：每次启动后台检查（可关闭），发现新版自动弹窗；新 EXE 使用发布版本文件名，禁止覆盖已存在的目标，旧 EXE 留存为备份。兼容旧 helper 的 target 握手，旧版本化文件名会在下一次正常启动时迁移。本页其余内容为 V0.6.3 历史设计。
+
 本文说明 WH3LM 应用内更新器的工作方式，并与参考实现
 [Wyccc Mod Manager](https://github.com/scnjwyc/wyccc-warhammer-mod-manager)（MIT，© Wyccc）
 的更新机制做对比。WH3LM 只借鉴其「独立清单 + 多渠道 + 多镜像回退」的思路，

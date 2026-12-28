@@ -1,6 +1,6 @@
 # KCrazyZ的汉化MOD管理器 / WH3LM
 
-**Current version: V0.7.0 (Public Beta / Pre-release)**
+**Current version: V0.7.1 (Public Beta / Pre-release)**
 
 [简体中文说明](README.md) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
@@ -32,6 +32,12 @@ It scans the mods and Chinese localization patches already present on your PC, e
 
 Default output: `!!!!!WH3CN_Custom_Mod_Compilation.pack`. Legacy `WH3LM_Custom_CN` packs are preserved; manually disable the old pack before enabling the new one.
 
+## V0.7.1 startup update prompt and filenames
+
+- Check on every startup in the background (enabled by default), show an update dialog for newer releases, or silently continue when offline or up to date. Users can postpone, ignore a release, or disable automatic checks.
+- After confirmation, install the verified EXE under its new versioned release filename; preserve the old EXE as a backup and never overwrite an existing destination.
+- When upgrading from V0.7.0 or earlier, the legacy updater may retain the outdated official versioned filename on the first launch. The next normal V0.7.1 launch corrects it automatically; alternatively download the new EXE directly. Existing shortcuts may need updating.
+
 ## V0.7.0 compatibility beta
 
 - Preserve original enabled MOD LOC directories (`text/`, `text/db/`, nested folders); extra keys use the chosen source directory. Each output keeps a generated basename rather than replacing a whole original LOC file.
@@ -45,8 +51,8 @@ Default output: `!!!!!WH3CN_Custom_Mod_Compilation.pack`. Legacy `WH3LM_Custom_C
 (never downgrades), and lets you pick the stable/beta channel or ignore a version.
 It downloads `WH3LM_V<version>_Windows_x64.exe` from the matching Release only, verifies it against
 that Release's `SHA256SUMS.txt` (plus the GitHub asset digest when available), then — after your confirmation —
-exits, replaces the single-file EXE, and relaunches it. The previous EXE is kept as
-`WH3LM.exe.<token>.bak` for manual rollback.
+exits, installs the single-file EXE under the new versioned release name, and relaunches it. The previous EXE is kept as
+`<old filename>.exe.<token>.bak` for manual rollback.
 
 Caveats: V0.6.2 has no updater, so the first upgrade to V0.6.3 must be manual; source and `--onedir`
 builds cannot be updated in place; packages are unsigned, so SHA256 only proves consistency with the
@@ -57,14 +63,14 @@ same Release, not authenticity against a compromised release account.
 - Windows 10 or Windows 11, **x64**
 - **Microsoft Edge WebView2 Runtime** (bundled with Windows 11; install it on Windows 10 if missing)
 - Total War: WARHAMMER III installed
-- No Python installation is required when using the released `WH3LM.exe`
+- No Python installation is required when using the released `WH3LM_V0.7.1_Windows_x64.exe`
 
 ## Installation
 
 1. Open the **Releases** page of this repository.
-2. Download `WH3LM_V0.7.0_Windows_x64.zip` and verify it against `SHA256SUMS.txt`.
+2. Download `WH3LM_V0.7.1_Windows_x64.zip` and verify it against `SHA256SUMS.txt`.
 3. Extract it anywhere (Chinese paths and Chinese user names are supported; do not run it from inside the archive).
-4. Run `WH3LM.exe`.
+4. Run `WH3LM_V0.7.1_Windows_x64.exe`.
 5. Open **Settings**, pick the playset source (Wyccc / WHMM / Official) and confirm the config path, the **game directory** (containing `Warhammer3.exe`) and the **workshop / mods directory**.
 6. Load the playset, select it, and start scanning.
 7. Add the mods you want to localize to your personal collection and confirm the source for each one.
