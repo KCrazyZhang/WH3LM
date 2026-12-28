@@ -40,4 +40,8 @@ class WebBackendTests(unittest.TestCase):
         self.scan();self.ok(self.api.add([self.a]));self.api.config['debug']=True;self.assertFalse(self.api.generate()['ok']);self.ok(self.api.preview());r=self.wait();self.assertEqual(r['summary']['keys'],1);self.ok(self.api.choose(self.a,self.c));self.assertFalse(self.api.generate()['ok'])
     def test_invalid_selection(self):
         self.scan();self.assertFalse(self.api.choose(self.a,'bogus')['ok']);self.assertFalse(self.api.choose(self.b,'auto')['ok']);self.assertFalse(self.api.file_action('missing','path')['ok']);self.assertFalse(self.api.open_url('javascript:alert(1)')['ok'])
+    def test_playset_output_setting(self):
+        r=self.scan();self.assertEqual(r['output_name'],generator.PACK_NAME)
+        r=self.ok(self.api.save_settings({**self.api.config,'per_playset_output':True,'output_labels':{'wyccc:p':'Cathay'}}));name=r['output_name'];self.assertIn('__cathay_',name)
+        self.ok(self.api.add([self.a]));self.ok(self.api.generate());r=self.wait();self.assertEqual(r['pack_name'],name);self.assertTrue(deployment.destination(self.game,name).is_file())
 if __name__=='__main__':unittest.main()

@@ -1,7 +1,8 @@
 name: build-windows
 
 # Manual runs build and test the app (Artifacts only).
-# Pushing a `v*` tag additionally publishes a GitHub Pre-release.
+# Pushing a `v*` tag, or a maintainer main push with the explicit [publish beta] marker,
+# additionally publishes a GitHub Pre-release after tests and build succeed.
 on:
   workflow_dispatch:
     inputs:
@@ -152,7 +153,7 @@ jobs:
           $stage = "artifacts\WH3LM_V${env:VERSION}_Windows_x64"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item "dist\WH3LM.exe" $stage
-          foreach ($doc in @('README.md','README_EN.md','LICENSE','LICENSE-Wyccc.txt','THIRD_PARTY_NOTICES.md','CHANGELOG.md')) {
+          foreach ($doc in @('README.md','README_EN.md','LICENSE','LICENSE-Wyccc.txt','THIRD_PARTY_NOTICES.md','CHANGELOG.md','Start_Diagnostics.bat','TEST_REPORT.md')) {
             if (Test-Path $doc) { Copy-Item $doc $stage }
           }
           # Portable data folder marker: config lives in %LOCALAPPDATA%\WH3LM, this file just documents it.
@@ -212,7 +213,7 @@ jobs:
   release:
     name: Publish pre-release
     needs: build
-    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    if: (github.ref_type == 'tag' && startsWith(github.ref_name, 'v')) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publish beta]'))
     runs-on: windows-latest
     timeout-minutes: 20
     permissions:
@@ -223,6 +224,27 @@ jobs:
         with:
           # Full history so the manifest commit can be pushed back to main.
           fetch-depth: 0
+
+      - name: Create or verify version tag for explicit main publication
+        if: github.ref_type != 'tag'
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          $tag = "v$($env:VERSION)"
+          git fetch --quiet --tags origin
+          if ($LASTEXITCODE -ne 0) { throw "failed to fetch tags" }
+          git show-ref --verify --quiet "refs/tags/$tag"
+          if ($LASTEXITCODE -eq 0) {
+            $target = (git rev-parse "${tag}^{commit}").Trim()
+            if ($target -ne $env:GITHUB_SHA) { throw "tag $tag points to another commit; refusing to overwrite" }
+            Write-Host "tag $tag already points to this commit"
+          } else {
+            git tag $tag $env:GITHUB_SHA
+            if ($LASTEXITCODE -ne 0) { throw "failed to create tag $tag" }
+            git push origin "refs/tags/$tag"
+            if ($LASTEXITCODE -ne 0) { throw "failed to push tag $tag; refusing to overwrite" }
+          }
 
       - name: Download build artifacts
         uses: actions/download-artifact@v4

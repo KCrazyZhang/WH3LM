@@ -3,6 +3,7 @@ from __future__ import annotations
 import collections, datetime, hashlib, json, lzma, re, sqlite3, struct, zlib
 from pathlib import Path
 from pack_reader import read_pack_index, read_pack_layout
+from output_names import generated_name
 
 HAN = re.compile(r'[\u3400-\u4dbf\u4e00-\u9fff\U00020000-\U0002fa1f]')
 LATIN = re.compile(r'[A-Za-z]')
@@ -155,7 +156,7 @@ def discover(state,playset,all_workshop=True,extra=()):
 STRONG_TRANS=re.compile(r'汉化|漢化|汉译|漢譯|中文(?:翻译|補丁|补丁|语言包)|chinese\s+(?:translation|locali[sz]ation|patch)|\b(?:hanhua|translation)\b',re.I)
 FUNCTIONAL_ROOTS={'db','script','ui','campaigns','campaign_maps','animations','rigidmodels','variantmeshes','vfx','audio','prefabs','battle_ai','models','movies','materials','terrain','warmachines'}
 def classify(m,info):
-    if re.fullmatch(r'!*(?:wh3lm_custom_cn(?:_priority_test)?|wh3cn_custom_mod_compilation)\.pack',m.get('filename','').casefold()):return 'WH3LM生成包（勿作来源）'
+    if generated_name(m.get('filename','')):return 'WH3LM生成包（勿作来源）'
     other=info.get('other_files',{}); title=m.get('name',''); filename=m.get('filename',''); explicit=bool(STRONG_TRANS.search(title+' '+filename)); suffix=bool(re.search(r'\[CN\]|(?:_|-)cn(?:\.|_|-)',title+' '+filename,re.I))
     han=info.get('han_keys',0); functional=any(other.get(k,0) for k in FUNCTIONAL_ROOTS)
     # CN suffix alone may denote a Chinese edition of a functional MOD, e.g. Cathay Expanded Waterways.

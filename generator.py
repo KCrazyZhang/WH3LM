@@ -5,8 +5,9 @@ from pathlib import Path
 import engine
 import manual
 from pack_reader import read_pack_index, read_pack_layout
+import output_names
 
-PACK_NAME='!!!!!WH3CN_Custom_Mod_Compilation.pack'
+PACK_NAME=output_names.PACK_NAME
 LOC_PREFIX='!!!!!!!!!!!!!!!!!!!!wh3lm_'
 RESERVED={'dependencies_manager_v2.rpfm_reserved','notes.rpfm_reserved','settings.rpfm_reserved'}
 
@@ -25,14 +26,29 @@ def encode_loc(rows):
         out.append(flag)
     return bytes(out)
 
-def write_pack(path, rows, groups=None, resources=()):
-    """WH3 PFH5 MOD, uncompressed LOC, partitioned by original MOD; global unique keys."""
+def loc_directory(path):
+    """Return a safe internal LOC parent (not an OS filesystem path)."""
+    parts=str(path).replace('/', '\\').split('\\')
+    if len(parts)<2 or parts[0].casefold()!='text' or not parts[-1].casefold().endswith('.loc') or any(not p or p in ('.','..') or ':' in p or '\0' in p for p in parts):
+        return None
+    return '\\'.join(p.casefold() for p in parts[:-1])
+
+def write_pack(path, rows, groups=None, resources=(), directories=None):
+    """One logical winner per KEY, partitioned by original MOD and actual LOC directory.
+
+    A shared KEY spanning different directories receives the same winner in each.
+    No original .loc basename is reused (which could replace an untranslated file).
+    """
     rows=sorted(rows,key=lambda r:r[0]); keys=[r[0] for r in rows]
     if len(keys)!=len(set(keys)):raise ValueError('Duplicate output key')
     buckets=collections.defaultdict(list)
-    for row in rows:buckets[(groups or {}).get(row[0],'custom')].append(row)
+    for row in rows:
+        dirs=set((directories or {}).get(row[0],()) or {'text\\db'})
+        for directory in dirs:
+            if loc_directory(directory+'\\file.loc')!=directory:raise ValueError('Invalid LOC directory')
+            buckets[(directory,(groups or {}).get(row[0],'custom'))].append(row)
     files=[]
-    for group,items in sorted(buckets.items()):
+    for (directory,group),items in sorted(buckets.items()):
         label=re.sub(r'[^a-zA-Z0-9_-]','_',group)[:64]+'_'+hashlib.sha256(group.encode()).hexdigest()[:12]
         chunks=[];chunk=[];size=14
         for r in items:
@@ -40,7 +56,7 @@ def write_pack(path, rows, groups=None, resources=()):
             if chunk and size+n>16*1024*1024:chunks.append(chunk);chunk=[];size=14
             chunk.append(r);size+=n
         if chunk:chunks.append(chunk)
-        for i,c in enumerate(chunks):files.append((f'text\\db\\{LOC_PREFIX}{label}_{i:03d}.loc',encode_loc(c)))
+        for i,c in enumerate(chunks):files.append((f'{directory}\\{LOC_PREFIX}{label}_{i:03d}.loc',encode_loc(c)))
     files.extend((name,data) for name,data in resources)
     if not files:raise ValueError('No resources or LOC rows')
     if len({n.replace('/', '\\').casefold() for n,_ in files})!=len(files):raise ValueError('Duplicate internal file path')
@@ -49,7 +65,9 @@ def write_pack(path, rows, groups=None, resources=()):
         f.write(b'PFH5'+struct.pack('<6I',3,0,0,len(files),len(idx),0));f.write(idx)
         for _,b in files:f.write(b)
     actual,info=engine.scan_pack(path)
-    if info['errors'] or info['rows']!=len(rows) or {k:(v[0][0],v[0][1]) for k,v in actual.items()}!={k:(t,f) for k,t,f in rows}:raise ValueError('PACK readback mismatch')
+    expected_rows={k:sorted((d,t,f) for d in set((directories or {}).get(k,()) or {'text\\db'})) for k,t,f in rows}
+    actual_rows={k:sorted((loc_directory(v[2]),v[0],v[1]) for v in values) for k,values in actual.items()}
+    if info['errors'] or actual_rows!=expected_rows:raise ValueError('PACK readback mismatch')
     if read_pack_layout(Path(path)).type_and_flags!=3:raise ValueError('Unexpected pack type')
     if resources:
         expected=dict(resources)
@@ -293,10 +311,17 @@ def _plan(report, preferences, progress=lambda *_:None, *, fallback=False, tagge
     selected_protected=[{'id':sid,'name':byid[sid]['name'],'active':byid[sid]['active'],'reason':protected.get(sid,'需审核'),'nonloc_files':guards[sid][0],'generated_keys':sum(r['source']==sid for r in chosen.values())} for sid in sorted(considered-pure)]
     for path,before in stamps.items():
         if stamp(path)!=before:raise ValueError('文件在生成期间变化，请重新扫描：'+path)
+    # Preserve the directory of each enabled English owner. Extra rows without an
+    # original owner follow their selected translation's directory.
+    for key, row in chosen.items():
+        original_paths=[r[2] for mid in active_owners.get(key,()) if key in eligible.get(mid,()) for r in scans[mid][key] if r[4]=='latin']
+        dirs={d for p in original_paths or row['files'] if (d:=loc_directory(p))}
+        row['output_directories']=sorted(dirs or {'text\\db'})
     from report_details import catalog
     return {'diagnostic_catalog':catalog(report,preferences),'version':'0.4.6','shared_conflicts':shared_conflicts,'_fresh_selected':fresh_count,'mode':'replacement','complete_independent':True,'missing_rows':missing_rows,'fallback':fallback,'tagged_extra':tagged_extra,'playset':report['playset'],'generated_keys':len(chosen),'closed_keys':len(off),'targets':targets,'rows':list(chosen.values()),'skipped':skipped,'missing_or_partial':failures,'disable_review':disable,'keep':kept,'replace_old_generated':replace_old,'retained_native_overlaps':retained,'selected_protected_sources':selected_protected,'unaccounted':residual,'warnings':['允许混合汉化的LOC提取；仅人工批准的非LOC文件可迁移，原包不得自动停用。','带ID的补充文本仅为推断；需审核。','高优先级命名仍须游戏实测。','关闭只是从新PACK省略文本；原包/原版中文仍可能生效。','停用清单仅供人工审核；未扫描或未归属KEY可能仍然需要。','共享KEY仅保留一次，可能影响未加入的MOD；详见共享/冲突报告。','独立包额外词条按归属证据提取，可能含旧文本或原版覆盖；详见报告。','仅个人本地使用，不应重新发布他人译文。']}
 
-def export_bundle(report,preferences,parent,progress=lambda *_:None,forbidden=(), *, fallback=False, tagged_extra=False, approvals=(), manual_entries=None, complete_independent=False, use_scan_cache=False, review_nonloc=True):
+def export_bundle(report,preferences,parent,progress=lambda *_:None,forbidden=(), *, fallback=False, tagged_extra=False, approvals=(), manual_entries=None, complete_independent=False, use_scan_cache=False, review_nonloc=True, pack_name=PACK_NAME):
+    pack_name=output_names.validate(pack_name)
     parent=Path(parent).resolve()
     for root in [report.get('game'),report.get('workshop'),*forbidden]:
         if root and (parent==Path(root).resolve() or Path(root).resolve() in parent.parents):raise ValueError('请选择游戏、工坊及Wyccc目录之外的输出位置')
@@ -311,7 +336,7 @@ def export_bundle(report,preferences,parent,progress=lambda *_:None,forbidden=()
     tmp=Path(tempfile.mkdtemp(prefix='.wh3lm-',dir=parent))
     try:
         if result['rows'] or resources:
-            p=tmp/PACK_NAME; info=write_pack(p,[(r['key'],r['text'],r['flag']) for r in result['rows']],{r['key']:r['target_workshop_id'] or r['target'] for r in result['rows']},resources);result['pack']={'name':p.name,'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'loc_files':info['loc_files'],'bytes':p.stat().st_size}
+            p=tmp/pack_name; info=write_pack(p,[(r['key'],r['text'],r['flag']) for r in result['rows']],{r['key']:r['target_workshop_id'] or r['target'] for r in result['rows']},resources,{r['key']:r['output_directories'] for r in result['rows']});result['pack']={'name':p.name,'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'loc_files':info['loc_files'],'physical_rows':info['rows'],'bytes':p.stat().st_size}
         else:result['pack']=None
         missing=result.pop('missing_rows');result['missing_manual_count']=len(missing);
         residual=result.pop('unaccounted');(tmp/'WH3LM_Unaccounted_KEYS.json').write_text(json.dumps(residual,ensure_ascii=False,indent=2),encoding='utf-8')

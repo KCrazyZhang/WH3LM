@@ -39,12 +39,18 @@ if /i "%MODE%"=="onedir" (
     copy /y LICENSE-Wyccc.txt "dist\WH3LM\LICENSE-Wyccc.txt" >nul
     copy /y LICENSE "dist\WH3LM\LICENSE" >nul
     copy /y README.md "dist\WH3LM\README.md" >nul
+    copy /y README_EN.md "dist\WH3LM\README_EN.md" >nul
+    copy /y Start_Diagnostics.bat "dist\WH3LM\Start_Diagnostics.bat" >nul
+    copy /y TEST_REPORT.md "dist\WH3LM\TEST_REPORT.md" >nul
     copy /y THIRD_PARTY_NOTICES.md "dist\WH3LM\THIRD_PARTY_NOTICES.md" >nul
     echo Build complete: dist\WH3LM\WH3LM.exe  (ship the entire dist\WH3LM folder)
 ) else (
     copy /y LICENSE-Wyccc.txt "dist\LICENSE-Wyccc.txt" >nul
     copy /y LICENSE "dist\LICENSE" >nul
     copy /y README.md "dist\README.md" >nul
+    copy /y README_EN.md "dist\README_EN.md" >nul
+    copy /y Start_Diagnostics.bat "dist\Start_Diagnostics.bat" >nul
+    copy /y TEST_REPORT.md "dist\TEST_REPORT.md" >nul
     copy /y THIRD_PARTY_NOTICES.md "dist\THIRD_PARTY_NOTICES.md" >nul
     echo Build complete: dist\WH3LM.exe
 )

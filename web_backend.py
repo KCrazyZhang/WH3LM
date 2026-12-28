@@ -4,11 +4,11 @@ import image_cache, playset_sources, updater
 from functools import wraps
 from pathlib import Path
 from urllib.parse import urlsplit
-import engine, generator, collection, deployment, manual, resources, report_details, ui_helpers, steam_links
+import engine, generator, collection, deployment, manual, resources, report_details, ui_helpers, steam_links, output_names
 from cache import Preferences, data_dir, ScanCache
 from main import default_data
 
-VERSION='0.6.4'
+VERSION='0.7.0'
 
 def endpoint(fn):
     @wraps(fn)
@@ -22,6 +22,8 @@ class API:
     def __init__(self):
         self.lock=threading.RLock(); self.config=ui_helpers.load_settings(); self.config.setdefault('folder',default_data()); self.config.setdefault('game',''); self.config.setdefault('workshop',''); self.config.setdefault('rpfm',''); self.config.setdefault('remote_images',True); self.config.setdefault('usecache',True); self.config.setdefault('allmods',True); self.config.setdefault('debug',False); self.config.setdefault('tagged_extra',False); self.config.setdefault('review_nonloc',False)
         self.config.setdefault('playset_source','wyccc');self.config.setdefault('whmm_path',playset_sources.default_whmm());self.config.setdefault('official_path',playset_sources.default_official());self.state=None;self.report=None;self.prefs=Preferences();self.window=None;self.busy=False;self.status='就绪';self.progress=[0,0];self.preview_sig=None;self.preview_result=None;self.approvals=[];self.last=None;self.extra=[];self.job=0
+        self.config.setdefault('per_playset_output',False)
+        if not isinstance(self.config.get('output_labels'),dict):self.config['output_labels']={}
         self.updates=updater.UpdateService(VERSION)
     def _idle(self):
         if self.busy:raise ValueError('正在处理，请稍后操作。')
@@ -33,6 +35,10 @@ class API:
         m=next((m for m in self.report['mods'] if m['id']==mid),None)
         if not m:raise ValueError('MOD 不存在或已失效。')
         return m
+    def _output_name(self):
+        r=self.report
+        key=str(r.get('playset_source','wyccc'))+':'+str(r['playset'])
+        return output_names.for_report(r,'playset' if self.config['per_playset_output'] else 'fixed',self.config['output_labels'].get(key,''))
     def _snapshot(self):
         if not self.report:return {'mods':[],'collection':[],'playset':None}
         p=self.report['playset']; sel=self.prefs.selections(p);order={mid:i+1 for i,mid in enumerate(dict.fromkeys(self.report.get('order',[])))};targets={m['id'] for m in collection.targets(self.report)}
@@ -40,7 +46,7 @@ class API:
         for m in self.report['mods']:
             cand=collection.candidates(m);best=cand[0] if cand else {};saved=sel.get(m['id']);chosen=best if saved in (None,'none','auto') else next((s for s in cand if s['id']==saved),{})
             rows.append({k:m.get(k,'') for k in ('id','name','alias','filename','author','wid','created','updated','active','role','status','translation_candidate','native_candidate','eligible_keys','union_matched','distinct_conflicts')}|dict(order=order.get(m['id']),source_count=sum(s.get('matched',0)>0 for s in m.get('sources',[])),can_add=m['id'] in targets and bool(cand) and saved in (None,'none'),coverage=best.get('coverage'),chosen=chosen.get('id'),saved=saved))
-        return dict(mods=rows,collection=collection.configuration(self.report,sel),playset=p)
+        return dict(mods=rows,collection=collection.configuration(self.report,sel),playset=p,output_name=self._output_name())
     @endpoint
     def bootstrap(self):return dict(config=self.config,version=VERSION)
     @endpoint
@@ -68,8 +74,11 @@ class API:
     def save_settings(self,config):
         self._idle();old=dict(self.config)
         if config.get('playset_source',old.get('playset_source')) not in ('wyccc','whmm','official'):raise ValueError('未知播放集来源')
+        labels=config.get('output_labels',old['output_labels'])
+        if not isinstance(labels,dict) or len(labels)>5000 or any(not isinstance(k,str) or len(k)>512 or not isinstance(v,str) or len(v)>100 for k,v in labels.items()):raise ValueError('无效的播放集命名配置')
+        self.config['output_labels']=dict(labels)
         for k in ('folder','game','workshop','rpfm','playset_source','whmm_path','official_path'): self.config[k]=str(config.get(k,old.get(k,'')))
-        for k in ('remote_images','usecache','allmods','debug','tagged_extra','review_nonloc'): self.config[k]=bool(config.get(k,old.get(k)))
+        for k in ('remote_images','usecache','allmods','debug','tagged_extra','review_nonloc','per_playset_output'): self.config[k]=bool(config.get(k,old.get(k)))
         if not self.config['debug']:self.config['tagged_extra']=False;self.config['review_nonloc']=False;self.approvals=[]
         ui_helpers.save_settings(self.config);self.preview_sig=None
         if any(old.get(k)!=self.config[k] for k in ('folder','game','workshop','allmods','playset_source','whmm_path','official_path')):self.report=None;self.state=None
@@ -108,7 +117,7 @@ class API:
             try:engine.match(mods,self._progress,cache,self.prefs.roles())
             finally:
                 if cache:cache.close()
-            with self.lock:self.report=dict(version=VERSION,playset=pid,game=s['game'],workshop=s['workshop'],mods=mods,order=s['orders'][pid]);return {'kind':'scan','warnings':s.get('warnings',[]),**self._snapshot()}
+            with self.lock:self.report=dict(version=VERSION,playset=pid,playset_name=next(p['name'] for p in s['sets'] if p['id']==pid),playset_source=config['playset_source'],game=s['game'],workshop=s['workshop'],mods=mods,order=s['orders'][pid]);return {'kind':'scan','warnings':s.get('warnings',[]),**self._snapshot()}
         return self._start(work)
     @endpoint
     def detail(self,mid):
@@ -170,16 +179,18 @@ class API:
         self._ready();sig=self._signature();sel=dict(self.prefs.selections(self.report['playset']));opts=self._opts()
         def work():
             r=generator.plan(self.report,sel,self._progress,**opts);_,audit=resources.collect(self.report,r,self.approvals if self.config['review_nonloc'] else []);r['resource_migration']=audit
-            self.preview_sig=sig;self.preview_result=r;return dict(kind='preview',summary=collection.preview_summary(r),review=r['disable_review'],warnings=r['warnings'])
+            r['output_name']=self._output_name()
+            self.preview_sig=sig;self.preview_result=r;return dict(kind='preview',summary=collection.preview_summary(r)|{'output_name':r['output_name']},review=r['disable_review'],warnings=r['warnings'])
         return self._start(work)
     @endpoint
     def generate(self):
         self._ready();debug=self.config['debug'];sel=dict(self.prefs.selections(self.report['playset']));opts=self._opts();opts.update(approvals=list(self.approvals) if debug and self.config['review_nonloc'] else [],review_nonloc=bool(debug and self.config['review_nonloc']));forbidden=(self.config['folder'],)
         if debug and self.preview_sig!=self._signature():raise ValueError('DEBUG 模式请先预览，配置变化需重新预览。')
+        opts['pack_name']=self._output_name()
         parent=self._dialog('folder') if debug else None
         if debug and not parent:return None
         def work():
-            d,r=generator.export_bundle(self.report,sel,parent,self._progress,forbidden,**opts) if debug else deployment.export_install(self.report,sel,self._progress,forbidden,**opts);self.last=(d,r);self.preview_sig=None;return dict(kind='generated',path=str(d),keys=r['generated_keys'],installation=r.get('installation',{}),pack=bool(r['pack']))
+            d,r=generator.export_bundle(self.report,sel,parent,self._progress,forbidden,**opts) if debug else deployment.export_install(self.report,sel,self._progress,forbidden,**opts);self.last=(d,r);self.preview_sig=None;return dict(kind='generated',path=str(d),keys=r['generated_keys'],installation=r.get('installation',{}),pack=bool(r['pack']),pack_name=r['pack']['name'] if r['pack'] else opts['pack_name'])
         return self._start(work)
     @endpoint
     def manual_action(self,mid,importing=False):

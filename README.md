@@ -1,6 +1,6 @@
 # KCrazyZ的汉化MOD管理器 / WH3LM
 
-**Warhammer III Localization Manager** · 当前版本 **V0.6.4 (Public Beta / Pre-release)**
+**Warhammer III Localization Manager** · 当前版本 **V0.7.0 (Public Beta / Pre-release)**
 
 [English README](README_EN.md) · [更新日志](CHANGELOG.md) · [测试报告](TEST_REPORT.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
 
@@ -11,7 +11,7 @@ WH3LM 是一款专为《全面战争：战锤 III》（Total War: WARHAMMER III�
 - 不修改游戏原始文件，不修改 Wyccc / WHMM / 官方 MOD 管理器的配置。
 - 生成的是一个新的个人 PACK，是否停用原汉化补丁由你自己审核决定。
 
-![WH3LM V0.6.4 主界面](docs/screenshots/main-window-v064.png)
+![WH3LM V0.6.4 历史截图](docs/screenshots/main-window-v064.png)
 
 ![WH3LM V0.6.3 历史截图](docs/screenshots/main-window.png)
 
@@ -29,7 +29,7 @@ WH3LM 是一款专为《全面战争：战锤 III》（Total War: WARHAMMER III�
 | 自动 / 手动选择来源 | 可整批自动选优，也可逐个 MOD 指定汉化来源 |
 | 多 MOD 汉化合并 | 把多个汉化补丁合并成单个个人汉化 PACK |
 | 个人汉化合集 | 按播放集保存“原 MOD → 汉化来源”的对应关系，可反复复用 |
-| 共享 KEY 与冲突处理 | 多个 MOD 共用同一 KEY 时只写入一次，手动来源优先于自动 |
+| 共享 KEY 与冲突处理 | 同一 KEY 只选择一个译文；若原文跨不同 LOC 目录，同一译文写入每个相关目录；手动来源优先于自动 |
 | 缺失词条导出 | 输出未被覆盖的 KEY，方便后续人工补译 |
 | 人工译文导入 | 支持把人工翻译的文本合并进生成结果 |
 | 播放集来源 | 支持 **Wyccc**、**WHMM / WH3 Mod Manager**、**官方 MOD 管理器已保存的 `.twmods`** |
@@ -38,6 +38,13 @@ WH3LM 是一款专为《全面战争：战锤 III》（Total War: WARHAMMER III�
 | DEBUG 调试模式 | 先在游戏目录之外的空目录生成 PACK 并检查报告，再写入游戏 |
 | 应用内更新（V0.6.3+） | 从 GitHub Release 检测新版本、下载单文件 EXE、`SHA256` 校验、确认后替换并重启，失败自动回滚 |
 | 安全边界 | 创意工坊简介按纯文本 / 受限富文本渲染，不可信 HTML 无法调用本地文件接口 |
+
+## V0.7.0：兼容性测试版
+
+- LOC 输出不再统一放进 `text/db`。按活动原 MOD 英文 KEY 的实际内部目录分组，包括 `text/`、`text/db/` 和更深子目录；额外 KEY 跟随所选汉化来源目录。不覆盖原文件的 basename，因此不会整张替换未翻译的原表。
+- 设置 → 基础设置 → **按播放集生成独立汉化合集**。默认关闭以兼容现有用户；启用后根据播放集名称与稳定 ID 生成独立文件，并可为当前已扫描播放集设置自定义英文/数字名称。中文名称会净化为安全的英文 slug（纯中文时默认 `playset`）。旧包保留，切换播放集只启用对应生成包；不会修改 Wyccc 的配置或自动启用/停用 PACK。
+- 双击无反应时运行便携包中的 `Start_Diagnostics.bat`，打开 `%LOCALAPPDATA%\WH3LM\logs\startup_error.log`（不可写时尝试 `%TEMP%\WH3LM\logs`）。若没有日志可能在 Python 启动前已经失败；请检查 Windows 安全中心保护历史、文件完整性和 WebView2 Runtime，不要关闭安全防护。诊断模式仅检查导入及前端资源，不代表 WebView2 UI 已实测。
+- 仍需使用实际 WH3 游戏与用户出现的原 MOD/汉化补丁验证覆盖效果；测试文件为合成 PACK。
 
 ## 系统要求
 
@@ -49,7 +56,7 @@ WH3LM 是一款专为《全面战争：战锤 III》（Total War: WARHAMMER III�
 ## 安装与使用
 
 1. 前往本仓库的 **Releases** 页面。
-2. 下载 `WH3LM_V0.6.4_Windows_x64.zip`（便携版），并核对 `SHA256SUMS.txt`。
+2. 下载 `WH3LM_V0.7.0_Windows_x64.zip`（便携版），并核对 `SHA256SUMS.txt`。
 3. 解压到任意目录（**支持中文路径和中文用户名**，但请勿直接在压缩包内运行）。
 4. 双击 `WH3LM.exe`。
 5. 打开「设置」，选择播放集来源（Wyccc / WHMM / 官方），并核对：
@@ -119,14 +126,14 @@ Publish_GitHub_Release.bat
 脚本会检查：位于干净 `main`、`origin` 是正式仓库、`web_backend.VERSION` 与 `CHANGELOG.md`
 标题一致、Tag 未被占用、本地包含远程 `main`，然后跑完整测试，要求手动输入版本号确认，
 最后用 `git push --atomic` 同时推送提交与 `vX.Y.Z` 标签；**不会强推，也不会覆盖已存在的标签**。
-推送后由 GitHub Actions 构建并发布 Release。
+推送后由 GitHub Actions 构建并发布 Release。V0.7.0 也支持维护者明确使用 `[publish beta]` 提交标记触发同一预发布流程；普通 main 提交只构建，不发布。
 
 ## 已验证 / 待验证
 
-- ✅ 101 项 Python 单元与集成测试通过（Python 3.12.10 / Windows x64）。
+- ✅ 135 项 Python 单元与集成测试、31 项 BBCode 专项检查通过（Python 3.12.10 / Windows x64）。
 - ✅ 临时 PACK 的生成与回读验证、跨来源 KEY 合并、共享 KEY、缺失词条导出。
-- ✅ PyInstaller 单文件 EXE 在本机构建成功并启动，三栏界面与设置窗口可正常显示。
-- ✅ 更新器：从真实 GitHub Release 完成检测、下载与 `SHA256` 校验；单文件 EXE 的替换、重启确认、
+- ✅ V0.7.0 PyInstaller 单文件 EXE 构建成功，`--diagnose` 导入与前端资源检查通过；实际 WebView2 窗口渲染待验证。
+- ✅ V0.6.4 更新器发布后已完成真实检测、校验及回滚测试，详见 [历史报告](TEST_REPORT_V064.md)；V0.7.0 的真实应用内升级待发布后验证。
 
 详细结果见 [TEST_REPORT.md](TEST_REPORT.md)。**无法实机验证的项目一律标注为“待实机验证”，不虚构测试结论。**
 

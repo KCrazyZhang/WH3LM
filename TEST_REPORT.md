@@ -1,54 +1,48 @@
-# WH3LM V0.6.4 测试报告
+# WH3LM V0.7.0 Beta — 兼容性修复测试报告
 
-基准：GitHub main 源码快照 `83200c385db1e1e613317c6523b3bf3f27f19a41`（用户上传）。
-环境：Linux 容器，Python、Node.js、Chromium；非 Windows 实机。
+日期：2026-12-28。基准：V0.6.4 源码；更新提交前已按 GitHub main 的文件 SHA 核对代码，并保留后续历史测试记录和已发布更新清单。测试使用合成 PACK 与隔离的临时配置，未改动真实游戏目录或播放集。
 
-| 检查 | 结果 |
+## 修改与测试结论
+
+| 检查 | 实际结果 |
 |---|---|
-| 原正式版 Python 114 项 + 命名/旧包 3 项 + PACK 索引 11 项 | 128/128 通过 |
-| BBCode Node 专项 | 31 项检查通过 |
-| Chromium 离线浏览器回归 | 通过：详情、滚动、拖拽、手动来源、排序、DEBUG、设置及缩略图 |
-| 新 PACK 生成、LOC 回读、旧包字节不变 | 通过 |
-| PFH2–6 / MFH 合成索引（40 个布局组合）及异常边界 | 通过 |
-| Windows EXE 构建 / WebView2 实机 | 尚未执行 |
-| V0.6.3 → V0.6.4 真实应用内下载和安装 | 尚未执行；V0.6.4 未发布 |
-| 真实大型 MOD 库 / 实际游戏加载及优先级 | 尚未验证 |
+| 原有 Python 回归测试 | 128/128 通过 |
+| 新增及扩展 Python 测试 | 7/7 通过（合计 135/135） |
+| LOC 路径测试 | 合成 PACK 保留 `text/`、`text/db/`、深层 `text/db/nested/`；共 4 个逻辑 KEY、5 条物理行，跨目录共享译文一致 |
+| 输出文件名 & 播放集 | 固定名兼容、相同名称不同 ID 产生不同文件、可自定义名称标签、旧合集字节保持、同名非 WH3LM 文件拒绝覆盖 |
+| 后端 API 播放集配置 | 从 Wyccc 模拟数据库扫描、保存配置、生成命名 PACK、验证安装结果通过 |
+| 启动异常日志 | 注入 ImportError，`--diagnose` 返回 1，日志包含异常 |
+| 前端 JS 语法检查 | 通过（`node --check frontend/app.mjs`） |
+| Workshop BBCode 回归 | 31 项通过 |
+| Python 源码诊断 | 0 退出码，成功导入后端、pywebview，发现前端页面 |
+| PyInstaller Windows x64 单文件 EXE | 构建成功，大小 26,155,751 字节 |
+| 打包后实际 EXE `--diagnose` | **退出码 0**，frozen=True，成功导入后端、pywebview，找到前端页面 |
 
-`updater.py`、`test_updater.py`、`update/update-manifest.json`、`publish_release.py`、Windows 构建和启动脚本保留正式基准；CI 仅新增前端专项测试。更新清单仍指向实际发布的 V0.6.3，必须由 Actions 在 V0.6.4 发布成功后更新。
+测试环境：Windows，Python 3.12.10，PyInstaller 6.22.3，pywebview 6.2.1。首次运行因测试环境的临时目录原子重命名受限失败，将测试临时目录迁至可写工作区后全部通过。未连接真实游戏或外部管理器配置。
 
-旧生成包不自动删除；请在 MOD 管理器中手动停用旧包。五个感叹号的名称不保证游戏实际加载优先级。
+## 仍需验证
 
-旧版 Windows 测试记录见 `TEST_REPORT_V063.md`。来源审查见 `docs/PROVENANCE_V064.md`。
+- 在 WH3 中对反馈者的 `text/` 和 `text/db/` 实际 MOD 验证游戏最终的 LOC 选择；合成 PACK 回读不能替代引擎实测。
+- 实际 Windows WebView2 窗口渲染及反馈者机器的启动故障尚未复现。启动日志现在能捕获 Python 级故障；若 EXE 在 bootloader 或系统拦截阶段就退出，可能仍不会生成日志。诊断模式不尝试渲染 GUI。
+- 真实 Wyccc 播放集切换后需要手动启用该播放集的合集并停用其他合集，应用不写入 Wyccc 配置。纯中文名称使用 `playset` + 稳定 ID，可手动指定 ASCII 标签。
+- 真实 GitHub Release、应用内下载升级及自动更新清单需在 CI 发布成功后验收；发布前保留旧更新清单。EXE 未签名。
 
-## Windows 实机验证（本地补充）
+## 用户验收步骤
 
-环境：Windows 11 x64（10.0.26300）、Python 3.12.10、PyInstaller 6.22.3、Node.js 24.21.0。
+1. 下载并完整解压便携版；双击 `WH3LM.exe`。如果无反应，运行 `Start_Diagnostics.bat`，将日志末尾发送给开发者。不要关闭系统安全防护。
+2. 设置中选择 Wyccc 并读取播放集，先开启 DEBUG 生成到游戏目录之外；使用 RPFM 查看输出 PACK 中是否同时有 `text/` 和 `text/db/` 下的生成 LOC。
+3. 针对两个不同播放集启用「按播放集生成独立汉化合集」，分别扫描和生成。检查两个 PACK 仍存在且名字不同。在对应播放集中仅启用它的汉化合集。
+4. 关闭游戏后再安装正式生成包；审核停用清单，并在测试存档验证文本覆盖情况。
 
-| 检查 | 结果 |
-|---|---|
-| `python -m unittest discover -p "test_*.py"` | **128/128 通过**，退出码 0 |
-| `node test_workshop_bbcode.mjs` | **31/31 通过** |
-| `node --check frontend/app.mjs` | 通过 |
-| PyInstaller 单文件构建 | 成功，`WH3LM.exe` 25,167,808 字节 |
-| EXE 启动 | 成功，窗口标题 `KCrazyZ的汉化MOD管理器 V0.6.4`，未产生 `wh3lm_error.log` |
-| 版本一致性 | `web_backend.VERSION`、窗口标题、`frontend/index.html`、`CHANGELOG.md` 均为 0.6.4 |
-| 新生成包命名 | `generator.PACK_NAME == !!!!!WH3CN_Custom_Mod_Compilation.pack`（`test_v064` 断言） |
-| 旧生成包保护 | 旧包字节不变、被排除为汉化来源并写入保留提示（`test_v064`、`test_generator`） |
+## 本地复现测试
 
-未执行（不在本机可行范围）：真实大型 MOD 库全量扫描（会写入用户扫描缓存）、游戏内加载与优先级验证。
-V0.6.3 → V0.6.4 的真实应用内升级在发布后单独补测。
+在完整源码根目录，Python 3.12 64 位安装 `requirements.txt`。然后运行：
 
-## 发布后核验（V0.6.4 Release）
+```powershell
+python -m unittest discover -p 'test_*.py' -v
+node --check frontend/app.mjs
+node test_workshop_bbcode.mjs
+python web_main.py --diagnose
+```
 
-- ✅ Release `v0.6.4`：`draft=false`、`prerelease=true`、6 个资产齐全；`WH3LM_V0.6.4_Windows_x64.exe`
-  26,101,557 字节，SHA256 `ed162607ebe1596e9f33a332650c2e9b7b52c4ed3950f85947e9a8a7dc8e06a9`。
-- ✅ 三方一致：Release API `digest` = `SHA256SUMS.txt` = `update/update-manifest.json` 的 `download.sha256`。
-- ✅ Actions 发布任务（run 47552436122）全绿，并在 Release 发布后自动提交更新清单（`91cb2dd`，带 `[skip ci]`），
-  `beta` 槽位为 `0.6.4`。
-- ✅ 真实客户端检查：`UpdateService('0.6.3').check()` 返回
-  `source=manifest, channel=beta, tag=v0.6.4, size=26101557`，SHA256 与清单一致。
-- ✅ 用发布版 EXE 重跑更新 helper 四用例：替换 + 就绪握手（`ready=0.6.4`、`.bak` 保留）、BOM 清单、
-  哈希不符拒绝（原 EXE 未动）、启动失败自动回滚；用户 `preferences.json` 未变。
-- ⚠️ `raw.githubusercontent.com` 对更新清单有 5 分钟 CDN 缓存（`Cache-Control: max-age=300`）：
-  发布后立即检查可能仍命中旧清单；本次实测在缓存过期后恢复正常。自动检查为 24 小时一次，不受影响。
-- ⚠️ 当前仅 `beta` 槽位有内容；`stable` 槽位要等第一个非 Pre-release 发布。
+使用 `Build_Windows_EXE.bat` 生成单文件 EXE（或 `onedir` 生成目录型版本）。

@@ -1,6 +1,6 @@
 # KCrazyZ的汉化MOD管理器 / WH3LM
 
-**Current version: V0.6.4 (Public Beta / Pre-release)**
+**Current version: V0.7.0 (Public Beta / Pre-release)**
 
 [简体中文说明](README.md) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
@@ -22,7 +22,7 @@ It scans the mods and Chinese localization patches already present on your PC, e
 - Coverage estimates per candidate source; automatic or per-mod manual source selection.
 - Merging many patches into a single personal localization PACK.
 - Personal collections saved per playset (reusable mapping of "base mod → localization source").
-- Shared-KEY de-duplication and conflict handling (manual choice beats automatic).
+- Shared-KEY conflict handling: one winning translation, repeated only if required by distinct original LOC directories (manual choice beats automatic).
 - Export of uncovered KEYs for manual translation, plus import of manual translations.
 - Playset sources: **Wyccc**, **WHMM / WH3 Mod Manager**, and **official `.twmods` profiles**.
 - Local thumbnails, large covers, BBCode workshop descriptions rendered as restricted rich text.
@@ -31,6 +31,13 @@ It scans the mods and Chinese localization patches already present on your PC, e
 - Safety boundary: untrusted workshop HTML/JS cannot reach local file APIs.
 
 Default output: `!!!!!WH3CN_Custom_Mod_Compilation.pack`. Legacy `WH3LM_Custom_CN` packs are preserved; manually disable the old pack before enabling the new one.
+
+## V0.7.0 compatibility beta
+
+- Preserve original enabled MOD LOC directories (`text/`, `text/db/`, nested folders); extra keys use the chosen source directory. Each output keeps a generated basename rather than replacing a whole original LOC file.
+- Enable **per-playset output** in Settings. A sanitized label and stable playset-ID hash distinguish files; optional custom label per scanned playset. Default output remains unchanged. Enable only the relevant generated PACK in your mod manager; WH3LM does not change playset configuration.
+- If the EXE does not launch, run `Start_Diagnostics.bat` and share `%LOCALAPPDATA%\WH3LM\logs\startup_error.log` (temporary-directory fallback). If no log exists, check the EXE integrity, Windows Security history and Microsoft Edge WebView2 Runtime. Do not disable security protections. The diagnostics check imports and frontend files, not actual rendering.
+- Real-game localization precedence still requires testing with the reported mods.
 
 ## In-app update (V0.6.3+)
 
@@ -55,7 +62,7 @@ same Release, not authenticity against a compromised release account.
 ## Installation
 
 1. Open the **Releases** page of this repository.
-2. Download `WH3LM_V0.6.4_Windows_x64.zip` and verify it against `SHA256SUMS.txt`.
+2. Download `WH3LM_V0.7.0_Windows_x64.zip` and verify it against `SHA256SUMS.txt`.
 3. Extract it anywhere (Chinese paths and Chinese user names are supported; do not run it from inside the archive).
 4. Run `WH3LM.exe`.
 5. Open **Settings**, pick the playset source (Wyccc / WHMM / Official) and confirm the config path, the **game directory** (containing `Warhammer3.exe`) and the **workshop / mods directory**.
@@ -84,14 +91,14 @@ Start_WH3LM.bat                :: starts the desktop app
 Build_Windows_EXE.bat
 ```
 
-It creates `.buildvenv`, installs `requirements-build.txt`, and builds with PyInstaller into `dist\WH3LM\`. **Ship the whole folder**, never the bare EXE.
+It creates `.buildvenv`, installs `requirements-build.txt`, and builds with PyInstaller. The default is `dist\WH3LM.exe`; the optional `onedir` mode creates a folder that must be distributed intact.
 
 ## Verification status
 
-- ✅ 101 Python unit/integration tests pass (Python 3.12.10, Windows x64).
+- ✅ 135 Python unit/integration tests and 31 BBCode checks pass (Python 3.12.10, Windows x64).
 - ✅ PACK generation and read-back, cross-source KEY merging, shared KEYs, uncovered-KEY export.
-- ✅ PyInstaller single-file build succeeds and the app launches (three-column UI and settings dialog render).
-- ✅ Updater: version check, download and SHA256 verification against the real GitHub release; EXE replacement, restart handshake, hash-mismatch rejection and startup-failure rollback tested in an isolated directory (see TEST_REPORT.md).
+- ✅ V0.7.0 PyInstaller single-file build and `--diagnose` import/resource checks pass. Actual WebView2 rendering remains unverified.
+- ✅ Historical V0.6.4 release updater checks and rollback tests are documented in TEST_REPORT_V064.md; actual V0.7.0 upgrade verification is pending.
 - ⚠️ Updater not tested under offline, disk-full, permission-denied or antivirus-blocked conditions (**pending field verification**).
 - ⚠️ Not verified inside the actual game (**needs in-game verification**).
 - ⚠️ Not verified against every real Wyccc / WHMM / official playset; formats are covered by fixtures (**needs field verification**).
